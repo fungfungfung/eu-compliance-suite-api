@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from core.helper_toolkit_page import HELPER_TOOLKIT_HTML
 from core.mcp_handler import SERVER_INFO, check_mcp_rate_limit, handle_mcp_request
+from core.parenting_guide_page import PARENTING_GUIDE_HTML
 from core.security import validate_public_url, verify_rapidapi_secret
 from core.suite import (
     audit_ai_act_html,
@@ -198,6 +199,12 @@ Content-Type: application/json
 @app.get("/helper-toolkit/", response_class=HTMLResponse, include_in_schema=False)
 async def helper_toolkit_page() -> str:
     return HELPER_TOOLKIT_HTML
+
+
+@app.get("/parenting-guide", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/parenting-guide/", response_class=HTMLResponse, include_in_schema=False)
+async def parenting_guide_page() -> str:
+    return PARENTING_GUIDE_HTML
 
 
 @app.get("/health")
