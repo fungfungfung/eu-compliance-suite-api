@@ -1,0 +1,281 @@
+"""FastAPI entrypoint for Vercel Serverless + RapidAPI Hub deployment."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import httpx
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+
+from core.security import validate_public_url, verify_rapidapi_secret
+from core.suite import (
+    audit_ai_act_html,
+    audit_empco_html,
+    audit_full_suite_html,
+    discover_policy_links,
+    discover_sustainability_links,
+    normalize_url,
+)
+
+USER_AGENT = "Mozilla/5.0 (compatible; FLabs-EU-Compliance-API/1.0; +https://apify.com/deft_pumice)"
+
+app = FastAPI(
+    title="EU 2026 Digital Compliance Suite API (AI Act Art. 50 + EmpCo Anti-Greenwashing)",
+    description=(
+        "Automated EU regulatory pre-screening API covering **EU AI Act Article 50** "
+        "(enforced Aug 2, 2026 — AI chatbots, synthetic avatars, C2PA/IPTC markings, Privacy Policy Fallacy) "
+        "and **EU EmpCo / ECGT Directive (EU) 2024/825** (enforced Sept 27, 2026 — banned generic green claims, "
+        "offset-based carbon neutrality, unverified eco badges, and net-zero pledges). Built by F Labs."
+    ),
+    version="1.0.0",
+)
+
+
+class AuditRequest(BaseModel):
+    url: str | None = Field(
+        default=None,
+        description="Public website URL to fetch and audit (e.g., https://example.com).",
+        examples=["https://example.com"],
+    )
+    html: str | None = Field(
+        default=None,
+        description="Optional raw HTML string to audit directly without remote fetching.",
+    )
+    check_linked_pages: bool = Field(
+        default=True,
+        description="Also inspect linked Privacy/AI Policy or Sustainability/ESG pages.",
+    )
+    compact_output: bool = Field(
+        default=True,
+        description="Return concise low-token JSON ideal for AI agents & MCP workflows.",
+    )
+    timeout_seconds: int = Field(
+        default=12,
+        ge=3,
+        le=25,
+        description="HTTP fetch timeout in seconds.",
+    )
+
+
+def _require_proxy_secret(
+    x_rapidapi_proxy_secret: str | None = Header(default=None, alias="X-RapidAPI-Proxy-Secret"),
+) -> None:
+    if not verify_rapidapi_secret(x_rapidapi_proxy_secret):
+        raise HTTPException(status_code=403, detail="Unauthorized: invalid RapidAPI proxy secret.")
+
+
+async def _fetch_target(
+    url: str,
+    timeout_seconds: int,
+    *,
+    discover_policy: bool = False,
+    discover_esg: bool = False,
+) -> tuple[int, str, str, list[dict[str, str]], list[dict[str, str]]]:
+    norm_url = normalize_url(url)
+    ok, reason = validate_public_url(norm_url, resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9,de;q=0.8,fr;q=0.7",
+    }
+    try:
+        async with httpx.AsyncClient(
+            headers=headers,
+            timeout=httpx.Timeout(timeout_seconds),
+            follow_redirects=True,
+        ) as client:
+            resp = await client.get(norm_url)
+            final_url = str(resp.url)
+            # Re-validate final redirect destination against SSRF
+            ok_final, reason_final = validate_public_url(final_url, resolve_dns=False)
+            if not ok_final:
+                raise HTTPException(status_code=400, detail=f"Blocked redirect target: {reason_final}")
+            html = resp.text
+
+            policy_pages: list[dict[str, str]] = []
+            esg_pages: list[dict[str, str]] = []
+
+            if discover_policy and html:
+                for p_url in discover_policy_links(final_url, html, max_links=2):
+                    if not validate_public_url(p_url, resolve_dns=False)[0]:
+                        continue
+                    try:
+                        pr = await client.get(p_url)
+                        if 200 <= pr.status_code < 400 and pr.text:
+                            policy_pages.append({"url": str(pr.url), "html": pr.text})
+                    except httpx.HTTPError:
+                        continue
+
+            if discover_esg and html:
+                for s_url in discover_sustainability_links(final_url, html, max_links=2):
+                    if not validate_public_url(s_url, resolve_dns=False)[0]:
+                        continue
+                    try:
+                        sr = await client.get(s_url)
+                        if 200 <= sr.status_code < 400 and sr.text:
+                            esg_pages.append({"url": str(sr.url), "html": sr.text})
+                    except httpx.HTTPError:
+                        continue
+
+            return resp.status_code, final_url, html, policy_pages, esg_pages
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Failed to fetch target URL: {type(exc).__name__}: {exc}")
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+async def landing_page() -> str:
+    return """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>F Labs — EU 2026 Digital Compliance Suite API</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #081833; color: #f4f7fb; line-height: 1.6; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 48px 24px; }
+    .badge { display: inline-block; background: rgba(245,194,66,0.16); color: #f7c948; border: 1px solid rgba(245,194,66,0.4); padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    h1 { font-size: 34px; margin: 16px 0 12px; line-height: 1.2; }
+    p.lead { color: #b9c8e4; font-size: 17px; max-width: 720px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin: 32px 0; }
+    .card { background: #10254a; border: 1px solid #1e3b70; border-radius: 12px; padding: 20px; }
+    .card h2 { margin-top: 0; font-size: 18px; color: #fff; }
+    .card.green { background: #0c3329; border-color: #1c5c4a; }
+    code, pre { background: #061024; border: 1px solid #1a315a; border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+    pre { padding: 16px; overflow-x: auto; color: #cde2ff; }
+    .links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+    .btn { display: inline-block; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; }
+    .btn-primary { background: #f5c242; color: #081833; }
+    .btn-secondary { background: #193566; color: #ffffff; border: 1px solid #2d5191; }
+    footer { margin-top: 48px; font-size: 13px; color: #7e94bc; border-top: 1px solid #162d57; padding-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="badge">F Labs · EU 2026 Regulatory API</span>
+    <h1>EU 2026 Digital Compliance Suite API</h1>
+    <p class="lead">Automated website &amp; e-commerce compliance pre-screening for two major 2026 EU enforcement waves — built for legal/ESG agencies, SaaS teams, and AI Agents.</p>
+    <div class="grid">
+      <div class="card">
+        <h2>EU AI Act Article 50</h2>
+        <p>Enforced Aug 2, 2026 (up to €15M / 3% turnover). Detects 20+ AI chatbot SDKs, Privacy Policy Fallacy, Synthesia/HeyGen deepfakes, C2PA/IPTC markings, and emotion AI scripts.</p>
+        <code>POST /v1/audit/ai-act</code>
+      </div>
+      <div class="card green">
+        <h2>EU EmpCo Anti-Greenwashing</h2>
+        <p>Enforced Sept 27, 2026 (at least 4% turnover). Flags blacklisted offset-based "carbon neutral" claims, vague eco terms without certifications, self-created badges, and unverified net-zero pledges.</p>
+        <code>POST /v1/audit/greenwashing</code>
+      </div>
+    </div>
+    <h3>Combined Single-Pass Audit</h3>
+    <pre>POST /v1/audit/full
+Content-Type: application/json
+
+{"url": "https://example.com", "check_linked_pages": true, "compact_output": true}</pre>
+    <div class="links">
+      <a class="btn btn-primary" href="/docs">Interactive OpenAPI Docs</a>
+      <a class="btn btn-secondary" href="/openapi.json">OpenAPI 3.1 Spec</a>
+      <a class="btn btn-secondary" href="https://apify.com/deft_pumice">Bulk &amp; MCP Actors on Apify Store</a>
+    </div>
+    <footer>Crafted by F Labs · Automated technical pre-screening (not formal legal advice).</footer>
+  </div>
+</body>
+</html>"""
+
+
+@app.get("/health")
+async def health_check() -> dict[str, str]:
+    return {"status": "ok", "service": "eu-2026-digital-compliance-suite", "version": "1.0.0"}
+
+
+@app.post("/v1/audit/ai-act", dependencies=[Depends(_require_proxy_secret)])
+async def audit_ai_act_endpoint(payload: AuditRequest) -> dict[str, Any]:
+    """Audit a URL or HTML snippet for EU AI Act Article 50 transparency compliance."""
+    if payload.html is not None:
+        return audit_ai_act_html(
+            payload.url or "inline://html",
+            payload.html,
+            http_status=200,
+            policy_pages=[],
+            compact_output=payload.compact_output,
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide either 'url' or 'html'.")
+
+    status_code, final_url, html, policy_pages, _ = await _fetch_target(
+        payload.url,
+        payload.timeout_seconds,
+        discover_policy=payload.check_linked_pages,
+        discover_esg=False,
+    )
+    return audit_ai_act_html(
+        final_url,
+        html,
+        http_status=status_code,
+        policy_pages=policy_pages,
+        compact_output=payload.compact_output,
+    )
+
+
+@app.post("/v1/audit/greenwashing", dependencies=[Depends(_require_proxy_secret)])
+async def audit_greenwashing_endpoint(payload: AuditRequest) -> dict[str, Any]:
+    """Audit a URL or HTML snippet for EU EmpCo / ECGT Directive (EU) 2024/825 anti-greenwashing compliance."""
+    if payload.html is not None:
+        return audit_empco_html(
+            payload.url or "inline://html",
+            payload.html,
+            http_status=200,
+            sustainability_pages=[],
+            compact_output=payload.compact_output,
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide either 'url' or 'html'.")
+
+    status_code, final_url, html, _, esg_pages = await _fetch_target(
+        payload.url,
+        payload.timeout_seconds,
+        discover_policy=False,
+        discover_esg=payload.check_linked_pages,
+    )
+    return audit_empco_html(
+        final_url,
+        html,
+        http_status=status_code,
+        sustainability_pages=esg_pages,
+        compact_output=payload.compact_output,
+    )
+
+
+@app.post("/v1/audit/full", dependencies=[Depends(_require_proxy_secret)])
+async def audit_full_suite_endpoint(payload: AuditRequest) -> dict[str, Any]:
+    """Run BOTH EU AI Act Article 50 and EU EmpCo Anti-Greenwashing audits in a single request."""
+    if payload.html is not None:
+        return audit_full_suite_html(
+            payload.url or "inline://html",
+            payload.html,
+            http_status=200,
+            policy_pages=[],
+            sustainability_pages=[],
+            compact_output=payload.compact_output,
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide either 'url' or 'html'.")
+
+    status_code, final_url, html, policy_pages, esg_pages = await _fetch_target(
+        payload.url,
+        payload.timeout_seconds,
+        discover_policy=payload.check_linked_pages,
+        discover_esg=payload.check_linked_pages,
+    )
+    return audit_full_suite_html(
+        final_url,
+        html,
+        http_status=status_code,
+        policy_pages=policy_pages,
+        sustainability_pages=esg_pages,
+        compact_output=payload.compact_output,
+    )
