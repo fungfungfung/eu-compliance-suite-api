@@ -1,0 +1,273 @@
+"""Lightweight Model Context Protocol (MCP) JSON-RPC 2.0 handler for Streamable HTTP.
+
+Implements standard MCP lifecycle & tool methods:
+  - initialize
+  - notifications/initialized
+  - ping
+  - tools/list
+  - tools/call
+
+Zero extra runtime dependencies; directly reuses the core EU 2026 compliance engines.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from collections import deque
+from typing import Any, Awaitable, Callable
+
+from .suite import audit_ai_act_html, audit_empco_html, audit_full_suite_html
+
+SUPPORTED_PROTOCOL_VERSIONS = ("2025-03-26", "2024-11-05")
+SERVER_INFO = {
+    "name": "eu-2026-digital-compliance-mcp",
+    "version": "1.1.0",
+}
+
+UPGRADE_OPTIONS = {
+    "bulk_and_scheduled_audits_apify": "https://apify.com/deft_pumice",
+    "ai_act_actor": "https://apify.com/deft_pumice/eu-ai-act-article50-auditor",
+    "greenwashing_actor": "https://apify.com/deft_pumice/eu-empco-greenwashing-auditor",
+    "production_rest_api_rapidapi": "https://rapidapi.com/fungfungfung/api/eu-ai-act-and-anti-greenwashing-compliance-api",
+}
+
+MCP_TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "audit_eu_ai_act",
+        "description": (
+            "Audit a website URL or raw HTML snippet for EU AI Act Article 50 transparency compliance "
+            "(enforced Aug 2, 2026; fines up to EUR 15M or 3% turnover). Detects 20+ AI chatbot SDKs, "
+            "upfront multilingual disclosures, Privacy Policy Fallacy, Synthesia/HeyGen/D-ID synthetic "
+            "avatars, C2PA/IPTC markings, and emotion/biometric scripts."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {
+                    "type": "string",
+                    "description": "Public website URL to audit (e.g., https://example.com).",
+                },
+                "html": {
+                    "type": "string",
+                    "description": "Optional raw HTML string to audit directly without remote fetching.",
+                },
+                "check_linked_pages": {
+                    "type": "boolean",
+                    "description": "Also inspect linked Privacy/AI Policy pages for the Privacy Policy Fallacy.",
+                    "default": True,
+                },
+            },
+        },
+    },
+    {
+        "name": "audit_eu_greenwashing",
+        "description": (
+            "Audit a website or e-commerce product page for EU Anti-Greenwashing compliance under "
+            "EmpCo / ECGT Directive (EU) 2024/825 (enforced Sept 27, 2026; fines at least 4% turnover). "
+            "Flags blacklisted offset-based 'carbon neutral' claims, generic eco claims without recognized "
+            "certifications (EU Ecolabel, Blue Angel, GOTS, FSC), self-created eco badges, and unverified net-zero pledges."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {
+                    "type": "string",
+                    "description": "Public website or product page URL to audit (e.g., https://example.com).",
+                },
+                "html": {
+                    "type": "string",
+                    "description": "Optional raw HTML string to audit directly without remote fetching.",
+                },
+                "check_linked_pages": {
+                    "type": "boolean",
+                    "description": "Also inspect linked Sustainability/ESG pages for recognized certifications.",
+                    "default": True,
+                },
+            },
+        },
+    },
+    {
+        "name": "audit_eu_compliance_full",
+        "description": (
+            "Run BOTH EU AI Act Article 50 and EU EmpCo Anti-Greenwashing audits in a single pass. "
+            "Returns a combined 0-100 compliance score, overall grade (A-F), critical risk flags, "
+            "and actionable remediation guidance."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {
+                    "type": "string",
+                    "description": "Public website URL to audit (e.g., https://example.com).",
+                },
+                "html": {
+                    "type": "string",
+                    "description": "Optional raw HTML string to audit directly without remote fetching.",
+                },
+                "check_linked_pages": {
+                    "type": "boolean",
+                    "description": "Inspect linked Privacy Policy and Sustainability/ESG pages.",
+                    "default": True,
+                },
+            },
+        },
+    },
+]
+
+# Simple in-memory per-IP sliding window rate limiter for free MCP traffic
+_RATE_BUCKETS: dict[str, deque[float]] = {}
+FREE_MCP_LIMIT_PER_HOUR = 30
+
+
+def check_mcp_rate_limit(client_key: str, *, limit_per_hour: int = FREE_MCP_LIMIT_PER_HOUR) -> bool:
+    """Return True if request is within free MCP rate limit, False if exceeded."""
+    now = time.monotonic()
+    cutoff = now - 3600.0
+    bucket = _RATE_BUCKETS.setdefault(client_key, deque())
+    while bucket and bucket[0] < cutoff:
+        bucket.popleft()
+    if len(bucket) >= limit_per_hour:
+        return False
+    bucket.append(now)
+    return True
+
+
+def _jsonrpc_ok(req_id: Any, result: dict[str, Any]) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
+
+def _jsonrpc_error(req_id: Any, code: int, message: str) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}}
+
+
+FetchFn = Callable[
+    [str, int, bool, bool],
+    Awaitable[tuple[int, str, str, list[dict[str, str]], list[dict[str, str]]]],
+]
+
+
+async def handle_mcp_request(
+    payload: dict[str, Any],
+    *,
+    fetch_fn: FetchFn | None = None,
+) -> dict[str, Any] | None:
+    """Process a single MCP JSON-RPC 2.0 request and return a response dict (or None for notifications)."""
+    if not isinstance(payload, dict) or payload.get("jsonrpc") != "2.0":
+        return _jsonrpc_error(None, -32600, "Invalid Request: expected JSON-RPC 2.0 object.")
+
+    method = payload.get("method")
+    req_id = payload.get("id")
+    params = payload.get("params") or {}
+
+    if not isinstance(method, str):
+        return _jsonrpc_error(req_id, -32600, "Invalid Request: missing method string.")
+
+    # Notifications do not expect a JSON-RPC response body
+    if method.startswith("notifications/"):
+        return None
+
+    if method == "initialize":
+        requested = params.get("protocolVersion") if isinstance(params, dict) else None
+        negotiated = requested if requested in SUPPORTED_PROTOCOL_VERSIONS else SUPPORTED_PROTOCOL_VERSIONS[0]
+        return _jsonrpc_ok(
+            req_id,
+            {
+                "protocolVersion": negotiated,
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": SERVER_INFO,
+                "instructions": (
+                    "F Labs EU 2026 Digital Compliance MCP Server. Use these tools to pre-screen websites "
+                    "for EU AI Act Article 50 and EU EmpCo Anti-Greenwashing compliance."
+                ),
+            },
+        )
+
+    if method == "ping":
+        return _jsonrpc_ok(req_id, {})
+
+    if method == "tools/list":
+        return _jsonrpc_ok(req_id, {"tools": MCP_TOOLS})
+
+    if method == "tools/call":
+        if not isinstance(params, dict):
+            return _jsonrpc_error(req_id, -32602, "Invalid params for tools/call.")
+
+        tool_name = params.get("name")
+        arguments = params.get("arguments") or {}
+        if tool_name not in ("audit_eu_ai_act", "audit_eu_greenwashing", "audit_eu_compliance_full"):
+            return _jsonrpc_error(req_id, -32602, f"Unknown tool: {tool_name}")
+
+        if not isinstance(arguments, dict):
+            return _jsonrpc_error(req_id, -32602, "Tool arguments must be an object.")
+
+        url = arguments.get("url")
+        html = arguments.get("html")
+        check_linked = bool(arguments.get("check_linked_pages", True))
+
+        if html is None and (not isinstance(url, str) or not url.strip()):
+            return _jsonrpc_ok(
+                req_id,
+                {
+                    "isError": True,
+                    "content": [{"type": "text", "text": "Error: Provide either 'url' or 'html'."}],
+                },
+            )
+
+        try:
+            policy_pages: list[dict[str, str]] = []
+            esg_pages: list[dict[str, str]] = []
+            status_code = 200
+            final_url = url or "inline://html"
+
+            if html is None:
+                if fetch_fn is None:
+                    raise RuntimeError("Remote fetching is not configured.")
+                need_policy = check_linked and tool_name in ("audit_eu_ai_act", "audit_eu_compliance_full")
+                need_esg = check_linked and tool_name in ("audit_eu_greenwashing", "audit_eu_compliance_full")
+                status_code, final_url, html, policy_pages, esg_pages = await fetch_fn(
+                    str(url), 12, need_policy, need_esg
+                )
+
+            if tool_name == "audit_eu_ai_act":
+                report = audit_ai_act_html(
+                    final_url, html, http_status=status_code, policy_pages=policy_pages, compact_output=True
+                )
+            elif tool_name == "audit_eu_greenwashing":
+                report = audit_empco_html(
+                    final_url, html, http_status=status_code, sustainability_pages=esg_pages, compact_output=True
+                )
+            else:
+                report = audit_full_suite_html(
+                    final_url,
+                    html,
+                    http_status=status_code,
+                    policy_pages=policy_pages,
+                    sustainability_pages=esg_pages,
+                    compact_output=True,
+                )
+
+            report["upgrade_options"] = UPGRADE_OPTIONS
+            return _jsonrpc_ok(
+                req_id,
+                {
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": json.dumps(report, ensure_ascii=False, indent=2),
+                        }
+                    ],
+                    "structuredContent": report,
+                    "isError": False,
+                },
+            )
+        except Exception as exc:
+            return _jsonrpc_ok(
+                req_id,
+                {
+                    "isError": True,
+                    "content": [{"type": "text", "text": f"Audit failed: {exc}"}],
+                },
+            )
+
+    return _jsonrpc_error(req_id, -32601, f"Method not found: {method}")

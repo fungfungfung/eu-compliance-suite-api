@@ -1,40 +1,50 @@
-# EU 2026 Digital Compliance Suite API (AI Act Art. 50 + EmpCo Anti-Greenwashing)
+# EU 2026 Digital Compliance Suite — Remote MCP Server & REST API
 
-Unified REST API by **F Labs** for automated pre-screening against two major 2026 EU digital enforcement waves:
+Hosted **Model Context Protocol (MCP)** server (Streamable HTTP) and REST API by **F Labs** for automated website pre-screening against two major 2026 EU regulatory enforcement waves:
 
 1. **EU AI Act Article 50** *(enforced August 2, 2026 — penalties up to €15M or 3% worldwide turnover)*
-   - Detects 20+ AI chatbot SDKs, upfront multilingual disclosures, the Privacy Policy Fallacy, synthetic avatar embeds (Synthesia, HeyGen, D-ID), C2PA/IPTC markings, and emotion/biometric scripts.
+   - Detects 20+ AI chatbot SDKs, upfront multilingual disclosures (EN/DE/FR/ES/IT/NL), the Privacy Policy Fallacy, synthetic avatar embeds (Synthesia, HeyGen, D-ID), C2PA/IPTC markings, and emotion/biometric scripts.
 2. **EU EmpCo / ECGT Directive (EU) 2024/825** *(enforced September 27, 2026 — penalties at least 4% turnover)*
-   - Flags blacklisted offset-based "carbon neutral" claims, generic green terms without recognized certifications, self-created eco badges, unverified net-zero pledges, and legal baselines marketed as green advantages.
+   - Flags blacklisted offset-based "carbon neutral" claims, generic green terms without recognized certifications (EU Ecolabel, Blue Angel, GOTS, FSC, etc.), self-created eco badges, unverified net-zero pledges, and legal baselines marketed as green advantages.
 
 ---
 
-## Endpoints
+## Connect via Remote MCP (Free Tier — Streamable HTTP)
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/` | Interactive landing page & documentation links |
-| `GET` | `/health` | Health check |
-| `GET` | `/openapi.json` | OpenAPI 3.1 spec (1-click import into RapidAPI Studio) |
-| `POST` | `/v1/audit/ai-act` | EU AI Act Article 50 website audit |
-| `POST` | `/v1/audit/greenwashing` | EU EmpCo / ECGT anti-greenwashing website audit |
-| `POST` | `/v1/audit/full` | **Combined single-pass audit** covering both EU frameworks |
+Point any Streamable HTTP MCP client (Claude, Cursor, Windsurf, VS Code, n8n) directly to:
+
+```text
+https://eu-compliance-suite-api-w9d7.vercel.app/mcp
+```
+
+### Example MCP Client Config
+```json
+{
+  "mcpServers": {
+    "eu-2026-compliance": {
+      "type": "streamable-http",
+      "url": "https://eu-compliance-suite-api-w9d7.vercel.app/mcp"
+    }
+  }
+}
+```
+
+### Available MCP Tools
+- **`audit_eu_ai_act`** — Audit a URL or raw HTML snippet for EU AI Act Article 50 compliance.
+- **`audit_eu_greenwashing`** — Audit a URL or product page for EU EmpCo / ECGT anti-greenwashing compliance.
+- **`audit_eu_compliance_full`** — Combined single-pass audit covering both EU frameworks with an overall 0–100 score and critical risk flags.
 
 ---
 
-## Deployment (Zero Cost on Vercel + RapidAPI Hub)
+## Production REST API & Bulk Agency Plans
 
-1. Deploy this repository directly to **Vercel** (zero configuration via `vercel.json`).
-2. Import `https://<your-vercel-domain>/openapi.json` into **RapidAPI Studio**.
-3. Copy RapidAPI's **Proxy Secret** into Vercel Environment Variable `RAPIDAPI_PROXY_SECRET` so only paid RapidAPI requests can invoke `/v1/*`.
-4. Recommended RapidAPI Pricing Tiers:
-   - **Basic**: `\$0 / mo` (25 requests/month — free trial)
-   - **Pro**: `\$19 / mo` (1,000 requests/month)
-   - **Ultra**: `\$49 / mo` (10,000 requests/month)
+- **RapidAPI Hub (Monthly Plans — Free / \$19 Pro / \$49 Ultra)**: [EU AI Act & Anti-Greenwashing Compliance API](https://rapidapi.com/fungfungfung/api/eu-ai-act-and-anti-greenwashing-compliance-api)
+- **Apify Store (Bulk Pay-Per-Event — \$0.02 / URL)**:
+  - [EU AI Act Article 50 Website Compliance Auditor](https://apify.com/deft_pumice/eu-ai-act-article50-auditor)
+  - [EU Anti-Greenwashing (EmpCo / ECGT) Website Compliance Auditor](https://apify.com/deft_pumice/eu-empco-greenwashing-auditor)
 
 ---
 
-## Also Available as Bulk / MCP Actors on Apify Store
+## License & Disclaimer
 
-- [EU AI Act Article 50 Website Compliance Auditor](https://apify.com/deft_pumice/eu-ai-act-article50-auditor)
-- [EU Anti-Greenwashing (EmpCo / ECGT) Website Compliance Auditor](https://apify.com/deft_pumice/eu-empco-greenwashing-auditor)
+Automated technical pre-screening based on publicly observable HTML, embedded scripts, and linked legal/sustainability pages. Does not constitute formal legal advice.

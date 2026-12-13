@@ -5,10 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+from core.mcp_handler import SERVER_INFO, check_mcp_rate_limit, handle_mcp_request
 from core.security import validate_public_url, verify_rapidapi_secret
 from core.suite import (
     audit_ai_act_html,
@@ -171,15 +172,20 @@ async def landing_page() -> str:
         <code>POST /v1/audit/greenwashing</code>
       </div>
     </div>
-    <h3>Combined Single-Pass Audit</h3>
+    <h3>Free Remote MCP Server (Claude / Cursor / Windsurf)</h3>
+    <pre>Streamable HTTP MCP Endpoint:
+https://eu-compliance-suite-api-w9d7.vercel.app/mcp
+
+Tools: audit_eu_ai_act · audit_eu_greenwashing · audit_eu_compliance_full</pre>
+    <h3>Combined Single-Pass REST API</h3>
     <pre>POST /v1/audit/full
 Content-Type: application/json
 
 {"url": "https://example.com", "check_linked_pages": true, "compact_output": true}</pre>
     <div class="links">
-      <a class="btn btn-primary" href="/docs">Interactive OpenAPI Docs</a>
-      <a class="btn btn-secondary" href="/openapi.json">OpenAPI 3.1 Spec</a>
-      <a class="btn btn-secondary" href="https://apify.com/deft_pumice">Bulk &amp; MCP Actors on Apify Store</a>
+      <a class="btn btn-primary" href="https://rapidapi.com/fungfungfung/api/eu-ai-act-and-anti-greenwashing-compliance-api">Subscribe on RapidAPI ($19/mo)</a>
+      <a class="btn btn-secondary" href="https://apify.com/deft_pumice">Bulk Actors on Apify Store</a>
+      <a class="btn btn-secondary" href="/docs">OpenAPI Docs</a>
     </div>
     <footer>Crafted by F Labs · Automated technical pre-screening (not formal legal advice).</footer>
   </div>
@@ -189,7 +195,82 @@ Content-Type: application/json
 
 @app.get("/health")
 async def health_check() -> dict[str, str]:
-    return {"status": "ok", "service": "eu-2026-digital-compliance-suite", "version": "1.0.0"}
+    return {"status": "ok", "service": "eu-2026-digital-compliance-suite", "version": "1.1.0"}
+
+
+@app.get("/mcp")
+async def mcp_info() -> dict[str, Any]:
+    """Discovery metadata for Streamable HTTP MCP clients and registries."""
+    return {
+        "protocol": "MCP Streamable HTTP (JSON-RPC 2.0)",
+        "serverInfo": SERVER_INFO,
+        "endpoint": "/mcp",
+        "method": "POST",
+        "tools": ["audit_eu_ai_act", "audit_eu_greenwashing", "audit_eu_compliance_full"],
+        "upgrade": {
+            "rapidapi": "https://rapidapi.com/fungfungfung/api/eu-ai-act-and-anti-greenwashing-compliance-api",
+            "apify": "https://apify.com/deft_pumice",
+        },
+    }
+
+
+@app.post("/mcp")
+async def mcp_rpc_endpoint(request: Request) -> Response:
+    """Standard Streamable HTTP MCP JSON-RPC 2.0 endpoint (free rate-limited tier)."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse(
+            {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error: invalid JSON."}},
+            status_code=400,
+        )
+
+    # Apply rate limiting only to billable tool executions (never block initialize / tools/list)
+    if isinstance(payload, dict) and payload.get("method") == "tools/call":
+        if not check_mcp_rate_limit(client_ip):
+            return JSONResponse(
+                {
+                    "jsonrpc": "2.0",
+                    "id": payload.get("id"),
+                    "result": {
+                        "isError": True,
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": (
+                                    "Free MCP hourly rate limit reached (30 audits/hour). "
+                                    "For high-volume production or bulk audits, upgrade via RapidAPI "
+                                    "(https://rapidapi.com/fungfungfung/api/eu-ai-act-and-anti-greenwashing-compliance-api) "
+                                    "or Apify Store (https://apify.com/deft_pumice)."
+                                ),
+                            }
+                        ],
+                    },
+                },
+                status_code=200,
+            )
+
+    async def _fetch_adapter(
+        url: str,
+        timeout_s: int,
+        need_policy: bool,
+        need_esg: bool,
+    ) -> tuple[int, str, str, list[dict[str, str]], list[dict[str, str]]]:
+        return await _fetch_target(
+            url,
+            timeout_s,
+            discover_policy=need_policy,
+            discover_esg=need_esg,
+        )
+
+    result = await handle_mcp_request(payload, fetch_fn=_fetch_adapter)
+    if result is None:
+        return Response(status_code=202)
+    return JSONResponse(result, status_code=200)
 
 
 @app.post("/v1/audit/ai-act", dependencies=[Depends(_require_proxy_secret)])
