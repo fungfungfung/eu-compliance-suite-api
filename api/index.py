@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+from core.helper_toolkit_page import HELPER_TOOLKIT_HTML
 from core.mcp_handler import SERVER_INFO, check_mcp_rate_limit, handle_mcp_request
 from core.security import validate_public_url, verify_rapidapi_secret
 from core.suite import (
@@ -191,6 +192,12 @@ Content-Type: application/json
   </div>
 </body>
 </html>"""
+
+
+@app.get("/helper-toolkit", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/helper-toolkit/", response_class=HTMLResponse, include_in_schema=False)
+async def helper_toolkit_page() -> str:
+    return HELPER_TOOLKIT_HTML
 
 
 @app.get("/health")
