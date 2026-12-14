@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from core.helper_toolkit_page import HELPER_TOOLKIT_HTML
+from core.ledgermint_page import LEDGERMINT_HTML
 from core.mcp_handler import SERVER_INFO, check_mcp_rate_limit, handle_mcp_request
 from core.parenting_guide_page import PARENTING_GUIDE_HTML
 from core.security import validate_public_url, verify_rapidapi_secret
@@ -205,6 +206,12 @@ async def helper_toolkit_page() -> str:
 @app.get("/parenting-guide/", response_class=HTMLResponse, include_in_schema=False)
 async def parenting_guide_page() -> str:
     return PARENTING_GUIDE_HTML
+
+
+@app.get("/ledgermint", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/ledgermint/", response_class=HTMLResponse, include_in_schema=False)
+async def ledgermint_preview_page() -> str:
+    return LEDGERMINT_HTML
 
 
 @app.get("/health")
