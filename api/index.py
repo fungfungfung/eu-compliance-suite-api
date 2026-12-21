@@ -13,6 +13,7 @@ from core.helper_toolkit_page import HELPER_TOOLKIT_HTML
 from core.ledgermint_page import LEDGERMINT_HTML
 from core.mcp_handler import SERVER_INFO, check_mcp_rate_limit, handle_mcp_request
 from core.parenting_guide_page import PARENTING_GUIDE_HTML
+from core.polyquant_page import POLYQUANT_HTML
 from core.security import validate_public_url, verify_rapidapi_secret
 from core.stories_page import STORIES_HTML
 from core.suite import (
@@ -219,6 +220,12 @@ async def ledgermint_preview_page() -> str:
 @app.get("/stories/", response_class=HTMLResponse, include_in_schema=False)
 async def stories_preview_page() -> str:
     return STORIES_HTML
+
+
+@app.get("/polyquant", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/polyquant/", response_class=HTMLResponse, include_in_schema=False)
+async def polyquant_preview_page() -> str:
+    return POLYQUANT_HTML
 
 
 @app.get("/health")
