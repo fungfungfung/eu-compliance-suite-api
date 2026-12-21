@@ -14,6 +14,7 @@ from core.ledgermint_page import LEDGERMINT_HTML
 from core.mcp_handler import SERVER_INFO, check_mcp_rate_limit, handle_mcp_request
 from core.parenting_guide_page import PARENTING_GUIDE_HTML
 from core.security import validate_public_url, verify_rapidapi_secret
+from core.stories_page import STORIES_HTML
 from core.suite import (
     audit_ai_act_html,
     audit_empco_html,
@@ -212,6 +213,12 @@ async def parenting_guide_page() -> str:
 @app.get("/ledgermint/", response_class=HTMLResponse, include_in_schema=False)
 async def ledgermint_preview_page() -> str:
     return LEDGERMINT_HTML
+
+
+@app.get("/stories", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/stories/", response_class=HTMLResponse, include_in_schema=False)
+async def stories_preview_page() -> str:
+    return STORIES_HTML
 
 
 @app.get("/health")
