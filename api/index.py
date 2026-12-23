@@ -16,6 +16,7 @@ from core.parenting_guide_page import PARENTING_GUIDE_HTML
 from core.polyquant_page import POLYQUANT_HTML
 from core.security import validate_public_url, verify_rapidapi_secret
 from core.stories_page import STORIES_HTML
+from core.withdraw_sim_page import WITHDRAW_SIM_HTML
 from core.suite import (
     audit_ai_act_html,
     audit_empco_html,
@@ -226,6 +227,12 @@ async def stories_preview_page() -> str:
 @app.get("/polyquant/", response_class=HTMLResponse, include_in_schema=False)
 async def polyquant_preview_page() -> str:
     return POLYQUANT_HTML
+
+
+@app.get("/withdraw-sim", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/withdraw-sim/", response_class=HTMLResponse, include_in_schema=False)
+async def withdraw_sim_preview_page() -> str:
+    return WITHDRAW_SIM_HTML
 
 
 @app.get("/health")
