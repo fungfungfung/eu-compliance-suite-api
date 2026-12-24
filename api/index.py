@@ -18,6 +18,8 @@ from core.mcp_security_auditor import audit_mcp_endpoint
 from core.mcp_handler import SERVER_INFO, check_mcp_rate_limit, handle_mcp_request
 from core.parenting_guide_page import PARENTING_GUIDE_HTML
 from core.polyquant_page import POLYQUANT_HTML
+from core.pricing_diff_page import PRICING_DIFF_HTML
+from core.pricing_extractor import extract_pricing
 from core.security import validate_public_url, verify_rapidapi_secret
 from core.stories_page import STORIES_HTML
 from core.token_lab_page import TOKEN_LAB_HTML
@@ -203,6 +205,7 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/llms-audit">AI Search &amp; /llms.txt Auditor</a>
       <a class="btn btn-secondary" href="/mcp-audit">MCP Security Auditor</a>
       <a class="btn btn-secondary" href="/token-lab">Token Cost Calculator</a>
+      <a class="btn btn-secondary" href="/pricing-diff">SaaS Pricing Extractor</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
       <a class="btn btn-secondary" href="/polyquant">PolyEdge Lab</a>
       <a class="btn btn-secondary" href="/ledgermint?demo=1">LedgerMint Local Pro</a>
@@ -288,6 +291,32 @@ async def mcp_audit_preview_page() -> str:
 @app.get("/token-lab/", response_class=HTMLResponse, include_in_schema=False)
 async def token_lab_page() -> str:
     return TOKEN_LAB_HTML
+
+
+@app.get("/pricing-diff", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/pricing-diff/", response_class=HTMLResponse, include_in_schema=False)
+async def pricing_diff_page() -> str:
+    return PRICING_DIFF_HTML
+
+
+@app.post("/v1/free/pricing-diff")
+async def free_pricing_diff_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
+    """Free rate-limited SaaS pricing page extractor & SHA-256 diff hasher."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 req/hr). Automate via Apify Store: https://apify.com/deft_pumice/saas-pricing-page-extractor",
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide 'url'.")
+    ok, reason = validate_public_url(normalize_url(payload.url), resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+    return extract_pricing(normalize_url(payload.url), timeout=8)
 
 
 @app.post("/v1/free/mcp-audit")
