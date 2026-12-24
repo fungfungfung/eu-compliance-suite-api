@@ -43,6 +43,8 @@ class TestMcpHandler(unittest.TestCase):
                 "audit_jsonld_schema",
                 "audit_robots_sitemap",
                 "audit_security_headers",
+                "audit_openapi_spec",
+                "audit_wcag_a11y",
             ],
         )
 

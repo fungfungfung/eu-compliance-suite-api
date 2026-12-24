@@ -21,6 +21,8 @@ from .suite import audit_ai_act_html, audit_empco_html, audit_full_suite_html
 from .schema_auditor import audit_schema_url
 from .robots_auditor import audit_robots_and_sitemap
 from .headers_auditor import audit_headers_url
+from .openapi_auditor import audit_openapi_url
+from .a11y_auditor import audit_a11y_url
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-03-26", "2024-11-05")
 SERVER_INFO = {
@@ -165,6 +167,36 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "required": ["url"],
         },
     },
+    {
+        "name": "audit_openapi_spec",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True},
+        "description": (
+            "Lint an OpenAPI 3.x / Swagger 2.0 JSON spec for missing descriptions, operationIds, "
+            "responses, and securitySchemes, and estimate LLM tool-calling token cost."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "Public OpenAPI JSON URL or API origin."},
+            },
+            "required": ["url"],
+        },
+    },
+    {
+        "name": "audit_wcag_a11y",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True},
+        "description": (
+            "Static HTML WCAG accessibility quick audit checking img alt, html lang, heading skips, "
+            "unlabeled inputs, empty links/buttons, and main landmarks."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "Public page URL to run WCAG quick checks on."},
+            },
+            "required": ["url"],
+        },
+    },
 ]
 
 # Simple in-memory per-IP sliding window rate limiter for free MCP traffic
@@ -254,6 +286,8 @@ async def handle_mcp_request(
             "audit_jsonld_schema",
             "audit_robots_sitemap",
             "audit_security_headers",
+            "audit_openapi_spec",
+            "audit_wcag_a11y",
         )
         if tool_name not in valid_tools:
             return _jsonrpc_error(req_id, -32602, f"Unknown tool: {tool_name}")
@@ -261,7 +295,7 @@ async def handle_mcp_request(
         if not isinstance(arguments, dict):
             return _jsonrpc_error(req_id, -32602, "Tool arguments must be an object.")
 
-        if tool_name in ("audit_jsonld_schema", "audit_robots_sitemap", "audit_security_headers"):
+        if tool_name in ("audit_jsonld_schema", "audit_robots_sitemap", "audit_security_headers", "audit_openapi_spec", "audit_wcag_a11y"):
             target_url = arguments.get("url")
             if not isinstance(target_url, str) or not target_url.strip():
                 return _jsonrpc_ok(req_id, {"isError": True, "content": [{"type": "text", "text": "Error: Provide 'url'."}]})
@@ -275,8 +309,12 @@ async def handle_mcp_request(
                     report = audit_schema_url(norm, timeout=8)
                 elif tool_name == "audit_robots_sitemap":
                     report = audit_robots_and_sitemap(norm, timeout=8)
-                else:
+                elif tool_name == "audit_security_headers":
                     report = audit_headers_url(norm, timeout=8)
+                elif tool_name == "audit_openapi_spec":
+                    report = audit_openapi_url(norm, timeout=8)
+                else:
+                    report = audit_a11y_url(norm, timeout=8)
                 report["upgrade_options"] = UPGRADE_OPTIONS
                 return _jsonrpc_ok(req_id, {"content": [{"type": "text", "text": json.dumps(report, ensure_ascii=False, indent=2)}], "structuredContent": report, "isError": False})
             except Exception as exc:

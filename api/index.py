@@ -26,6 +26,10 @@ from core.robots_audit_page import ROBOTS_AUDIT_HTML
 from core.robots_auditor import audit_robots_and_sitemap
 from core.headers_audit_page import HEADERS_AUDIT_HTML
 from core.headers_auditor import audit_headers_url
+from core.openapi_audit_page import OPENAPI_AUDIT_HTML
+from core.openapi_auditor import audit_openapi_url
+from core.a11y_audit_page import A11Y_AUDIT_HTML
+from core.a11y_auditor import audit_a11y_url
 from core.security import validate_public_url, verify_rapidapi_secret
 from core.stories_page import STORIES_HTML
 from core.token_lab_page import TOKEN_LAB_HTML
@@ -196,7 +200,8 @@ async def landing_page() -> str:
 https://eu-compliance-suite-api-w9d7.vercel.app/mcp
 
 Tools: audit_eu_ai_act · audit_eu_greenwashing · audit_eu_compliance_full
-       audit_jsonld_schema · audit_robots_sitemap · audit_security_headers</pre>
+       audit_jsonld_schema · audit_robots_sitemap · audit_security_headers
+       audit_openapi_spec · audit_wcag_a11y</pre>
     <h3>Combined Single-Pass REST API</h3>
     <pre>POST /v1/audit/full
 Content-Type: application/json
@@ -213,6 +218,8 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/schema-check">JSON-LD Schema Validator</a>
       <a class="btn btn-secondary" href="/robots-audit">robots.txt AI Crawler Matrix</a>
       <a class="btn btn-secondary" href="/headers-audit">Security Headers Auditor</a>
+      <a class="btn btn-secondary" href="/openapi-audit">OpenAPI Linter &amp; Tokens</a>
+      <a class="btn btn-secondary" href="/a11y-audit">WCAG A11y Quick Auditor</a>
       <a class="btn btn-secondary" href="/mcp-audit">MCP Security Auditor</a>
       <a class="btn btn-secondary" href="/token-lab">Token Cost Calculator</a>
       <a class="btn btn-secondary" href="/pricing-diff">SaaS Pricing Extractor</a>
@@ -387,6 +394,58 @@ async def free_headers_audit_endpoint(request: Request, payload: AuditRequest) -
     return audit_headers_url(normalize_url(payload.url), timeout=8)
 
 
+@app.get("/openapi-audit", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/openapi-audit/", response_class=HTMLResponse, include_in_schema=False)
+async def openapi_audit_page() -> str:
+    return OPENAPI_AUDIT_HTML
+
+
+@app.post("/v1/free/openapi-audit")
+async def free_openapi_audit_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
+    """Free rate-limited OpenAPI 3.x / Swagger 2.0 linter & token-cost estimator."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 req/hr). Audit MCP endpoints via Apify Store: https://apify.com/deft_pumice/mcp-server-security-auditor",
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide 'url'.")
+    ok, reason = validate_public_url(normalize_url(payload.url), resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+    return audit_openapi_url(normalize_url(payload.url), timeout=8)
+
+
+@app.get("/a11y-audit", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/a11y-audit/", response_class=HTMLResponse, include_in_schema=False)
+async def a11y_audit_page() -> str:
+    return A11Y_AUDIT_HTML
+
+
+@app.post("/v1/free/a11y-audit")
+async def free_a11y_audit_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
+    """Free rate-limited static HTML WCAG accessibility quick audit."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 req/hr). Batch EU compliance checks via Apify Store: https://apify.com/deft_pumice/eu-ai-act-article50-auditor",
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide 'url'.")
+    ok, reason = validate_public_url(normalize_url(payload.url), resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+    return audit_a11y_url(normalize_url(payload.url), timeout=8)
+
+
 @app.post("/v1/free/pricing-diff")
 async def free_pricing_diff_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
     """Free rate-limited SaaS pricing page extractor & SHA-256 diff hasher."""
@@ -447,6 +506,8 @@ async def mcp_info() -> dict[str, Any]:
             "audit_jsonld_schema",
             "audit_robots_sitemap",
             "audit_security_headers",
+            "audit_openapi_spec",
+            "audit_wcag_a11y",
         ],
         "upgrade": {
             "rapidapi": "https://rapidapi.com/fungfungfung/api/eu-ai-act-and-anti-greenwashing-compliance-api",

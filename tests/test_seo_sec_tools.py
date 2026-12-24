@@ -71,6 +71,35 @@ class TestSeoSecAuditors(unittest.TestCase):
         self.assertEqual(r2["grade"], "F")
         self.assertTrue(any("CORS" in i for i in r2["issues"]))
 
+    def test_openapi_and_a11y(self) -> None:
+        from core.a11y_auditor import analyze_a11y_html
+        from core.openapi_auditor import lint_openapi_spec
+
+        spec = {
+            "openapi": "3.0.3",
+            "info": {"title": "Demo", "version": "1.0"},
+            "security": [{"bearerAuth": []}],
+            "paths": {
+                "/items": {
+                    "get": {
+                        "operationId": "listItems",
+                        "summary": "List items",
+                        "responses": {"200": {"description": "ok"}},
+                    }
+                }
+            },
+        }
+        r = lint_openapi_spec("https://example.com/openapi.json", spec)
+        self.assertEqual(r["score"], 100)
+        self.assertEqual(r["operationCount"], 1)
+
+        good = '<html lang="en"><body><main><h1>Hi</h1><h2>Sub</h2><img src="x" alt="logo"><label for="q">Q</label><input id="q"><a href="/">Home</a><button>Go</button></main></body></html>'
+        a = analyze_a11y_html("https://example.com", good)
+        self.assertEqual(a["score"], 100)
+        bad = '<html><body><h1>Hi</h1><h3>Skip</h3><img src="x"><input type="text"><a href="/"></a><button></button></body></html>'
+        a2 = analyze_a11y_html("https://example.com", bad)
+        self.assertLess(a2["score"], 60)
+
 
 if __name__ == "__main__":
     unittest.main()

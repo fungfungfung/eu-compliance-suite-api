@@ -35,7 +35,7 @@ pre{background:#061024;border:1px solid var(--line);border-radius:8px;padding:12
   <h1>HTTP Security Headers &amp; CSP Auditor</h1>
   <p class="lead">Inspect <code>HSTS</code>, <code>CSP</code>, <code>X-Content-Type-Options</code>, <code>X-Frame-Options</code>, <code>Referrer-Policy</code>, <code>Permissions-Policy</code>, CORS, and cookie flags — with copy-paste Nginx &amp; Vercel fix snippets.</p>
   <div class="bar">
-    <input id="url-in" type="text" value="https://eu-compliance-suite-api-w9d7.vercel.app" placeholder="https://example.com" />
+    <input id="url-in" type="text" value="https://github.com" placeholder="https://example.com" />
     <button class="btn" id="go-btn" onclick="run()">Audit Headers</button>
   </div>
   <div class="presets">
