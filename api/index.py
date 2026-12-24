@@ -20,6 +20,12 @@ from core.parenting_guide_page import PARENTING_GUIDE_HTML
 from core.polyquant_page import POLYQUANT_HTML
 from core.pricing_diff_page import PRICING_DIFF_HTML
 from core.pricing_extractor import extract_pricing
+from core.schema_audit_page import SCHEMA_AUDIT_HTML
+from core.schema_auditor import audit_schema_url
+from core.robots_audit_page import ROBOTS_AUDIT_HTML
+from core.robots_auditor import audit_robots_and_sitemap
+from core.headers_audit_page import HEADERS_AUDIT_HTML
+from core.headers_auditor import audit_headers_url
 from core.security import validate_public_url, verify_rapidapi_secret
 from core.stories_page import STORIES_HTML
 from core.token_lab_page import TOKEN_LAB_HTML
@@ -189,7 +195,8 @@ async def landing_page() -> str:
     <pre>Streamable HTTP MCP Endpoint:
 https://eu-compliance-suite-api-w9d7.vercel.app/mcp
 
-Tools: audit_eu_ai_act · audit_eu_greenwashing · audit_eu_compliance_full</pre>
+Tools: audit_eu_ai_act · audit_eu_greenwashing · audit_eu_compliance_full
+       audit_jsonld_schema · audit_robots_sitemap · audit_security_headers</pre>
     <h3>Combined Single-Pass REST API</h3>
     <pre>POST /v1/audit/full
 Content-Type: application/json
@@ -203,6 +210,9 @@ Content-Type: application/json
     <h3 style="margin-top:34px;">More Free Live Tools by F Labs</h3>
     <div class="links" style="margin-top:10px;">
       <a class="btn btn-secondary" href="/llms-audit">AI Search &amp; /llms.txt Auditor</a>
+      <a class="btn btn-secondary" href="/schema-check">JSON-LD Schema Validator</a>
+      <a class="btn btn-secondary" href="/robots-audit">robots.txt AI Crawler Matrix</a>
+      <a class="btn btn-secondary" href="/headers-audit">Security Headers Auditor</a>
       <a class="btn btn-secondary" href="/mcp-audit">MCP Security Auditor</a>
       <a class="btn btn-secondary" href="/token-lab">Token Cost Calculator</a>
       <a class="btn btn-secondary" href="/pricing-diff">SaaS Pricing Extractor</a>
@@ -299,6 +309,84 @@ async def pricing_diff_page() -> str:
     return PRICING_DIFF_HTML
 
 
+@app.get("/schema-check", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/schema-check/", response_class=HTMLResponse, include_in_schema=False)
+async def schema_check_page() -> str:
+    return SCHEMA_AUDIT_HTML
+
+
+@app.post("/v1/free/schema-check")
+async def free_schema_check_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
+    """Free rate-limited JSON-LD Schema, OpenGraph & canonical validator."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 req/hr). Batch-audit via Apify Store: https://apify.com/deft_pumice/ai-search-llms-auditor",
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide 'url'.")
+    ok, reason = validate_public_url(normalize_url(payload.url), resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+    return audit_schema_url(normalize_url(payload.url), timeout=8)
+
+
+@app.get("/robots-audit", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/robots-audit/", response_class=HTMLResponse, include_in_schema=False)
+async def robots_audit_page() -> str:
+    return ROBOTS_AUDIT_HTML
+
+
+@app.post("/v1/free/robots-audit")
+async def free_robots_audit_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
+    """Free rate-limited /robots.txt AI Crawler Matrix & sitemap.xml health audit."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 req/hr). Batch-audit via Apify Store: https://apify.com/deft_pumice/ai-search-llms-auditor",
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide 'url'.")
+    ok, reason = validate_public_url(normalize_url(payload.url), resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+    return audit_robots_and_sitemap(normalize_url(payload.url), timeout=8)
+
+
+@app.get("/headers-audit", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/headers-audit/", response_class=HTMLResponse, include_in_schema=False)
+async def headers_audit_page() -> str:
+    return HEADERS_AUDIT_HTML
+
+
+@app.post("/v1/free/headers-audit")
+async def free_headers_audit_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
+    """Free rate-limited defensive HTTP security headers & CSP audit."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 req/hr). Audit MCP endpoints via Apify Store: https://apify.com/deft_pumice/mcp-server-security-auditor",
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide 'url'.")
+    ok, reason = validate_public_url(normalize_url(payload.url), resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+    return audit_headers_url(normalize_url(payload.url), timeout=8)
+
+
 @app.post("/v1/free/pricing-diff")
 async def free_pricing_diff_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
     """Free rate-limited SaaS pricing page extractor & SHA-256 diff hasher."""
@@ -352,7 +440,14 @@ async def mcp_info() -> dict[str, Any]:
         "serverInfo": SERVER_INFO,
         "endpoint": "/mcp",
         "method": "POST",
-        "tools": ["audit_eu_ai_act", "audit_eu_greenwashing", "audit_eu_compliance_full"],
+        "tools": [
+            "audit_eu_ai_act",
+            "audit_eu_greenwashing",
+            "audit_eu_compliance_full",
+            "audit_jsonld_schema",
+            "audit_robots_sitemap",
+            "audit_security_headers",
+        ],
         "upgrade": {
             "rapidapi": "https://rapidapi.com/fungfungfung/api/eu-ai-act-and-anti-greenwashing-compliance-api",
             "apify": "https://apify.com/deft_pumice",

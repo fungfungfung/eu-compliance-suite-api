@@ -18,6 +18,9 @@ from collections import deque
 from typing import Any, Awaitable, Callable
 
 from .suite import audit_ai_act_html, audit_empco_html, audit_full_suite_html
+from .schema_auditor import audit_schema_url
+from .robots_auditor import audit_robots_and_sitemap
+from .headers_auditor import audit_headers_url
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-03-26", "2024-11-05")
 SERVER_INFO = {
@@ -116,6 +119,52 @@ MCP_TOOLS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "audit_jsonld_schema",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True},
+        "description": (
+            "Validate application/ld+json structured data, Google Rich Results fields "
+            "(Article, Product, FAQPage, Organization, SoftwareApplication), OpenGraph, Twitter Card, "
+            "and canonical tags for any public URL."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "Public URL to validate JSON-LD schema on."},
+            },
+            "required": ["url"],
+        },
+    },
+    {
+        "name": "audit_robots_sitemap",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True},
+        "description": (
+            "Audit /robots.txt AI Crawler Matrix (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, "
+            "Google-Extended, Googlebot) and validate sitemap.xml plus sample URL HTTP health."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "Public origin or page URL to check robots.txt & sitemap."},
+            },
+            "required": ["url"],
+        },
+    },
+    {
+        "name": "audit_security_headers",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True},
+        "description": (
+            "Passive defensive audit of HTTP security response headers (HSTS, CSP, X-Content-Type-Options, "
+            "X-Frame-Options, Referrer-Policy, Permissions-Policy, CORS, Set-Cookie flags) with Nginx/Vercel fixes."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "Public URL to inspect HTTP security headers on."},
+            },
+            "required": ["url"],
+        },
+    },
 ]
 
 # Simple in-memory per-IP sliding window rate limiter for free MCP traffic
@@ -198,11 +247,40 @@ async def handle_mcp_request(
 
         tool_name = params.get("name")
         arguments = params.get("arguments") or {}
-        if tool_name not in ("audit_eu_ai_act", "audit_eu_greenwashing", "audit_eu_compliance_full"):
+        valid_tools = (
+            "audit_eu_ai_act",
+            "audit_eu_greenwashing",
+            "audit_eu_compliance_full",
+            "audit_jsonld_schema",
+            "audit_robots_sitemap",
+            "audit_security_headers",
+        )
+        if tool_name not in valid_tools:
             return _jsonrpc_error(req_id, -32602, f"Unknown tool: {tool_name}")
 
         if not isinstance(arguments, dict):
             return _jsonrpc_error(req_id, -32602, "Tool arguments must be an object.")
+
+        if tool_name in ("audit_jsonld_schema", "audit_robots_sitemap", "audit_security_headers"):
+            target_url = arguments.get("url")
+            if not isinstance(target_url, str) or not target_url.strip():
+                return _jsonrpc_ok(req_id, {"isError": True, "content": [{"type": "text", "text": "Error: Provide 'url'."}]})
+            try:
+                from .security import validate_public_url
+                norm = target_url.strip() if "://" in target_url else f"https://{target_url.strip()}"
+                ok, reason = validate_public_url(norm, resolve_dns=True)
+                if not ok:
+                    return _jsonrpc_ok(req_id, {"isError": True, "content": [{"type": "text", "text": f"Invalid URL: {reason}"}]})
+                if tool_name == "audit_jsonld_schema":
+                    report = audit_schema_url(norm, timeout=8)
+                elif tool_name == "audit_robots_sitemap":
+                    report = audit_robots_and_sitemap(norm, timeout=8)
+                else:
+                    report = audit_headers_url(norm, timeout=8)
+                report["upgrade_options"] = UPGRADE_OPTIONS
+                return _jsonrpc_ok(req_id, {"content": [{"type": "text", "text": json.dumps(report, ensure_ascii=False, indent=2)}], "structuredContent": report, "isError": False})
+            except Exception as exc:
+                return _jsonrpc_ok(req_id, {"isError": True, "content": [{"type": "text", "text": f"Audit failed: {exc}"}]})
 
         url = arguments.get("url")
         html = arguments.get("html")

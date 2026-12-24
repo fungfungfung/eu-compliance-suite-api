@@ -36,7 +36,14 @@ class TestMcpHandler(unittest.TestCase):
         tool_names = [t["name"] for t in list_res["result"]["tools"]]
         self.assertEqual(
             tool_names,
-            ["audit_eu_ai_act", "audit_eu_greenwashing", "audit_eu_compliance_full"],
+            [
+                "audit_eu_ai_act",
+                "audit_eu_greenwashing",
+                "audit_eu_compliance_full",
+                "audit_jsonld_schema",
+                "audit_robots_sitemap",
+                "audit_security_headers",
+            ],
         )
 
     def test_tools_call_full_audit_inline_html(self) -> None:
