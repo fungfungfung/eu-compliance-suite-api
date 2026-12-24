@@ -16,6 +16,10 @@ from core.regex_lab_page import REGEX_LAB_HTML
 from core.meta_preview_page import META_PREVIEW_HTML
 from core.contrast_lab_page import CONTRAST_LAB_HTML
 from core.jwt_decode_page import JWT_DECODE_HTML
+from core.llms_generator import generate_llms_txt
+from core.llms_gen_page import LLMS_GEN_HTML
+from core.hash_lab_page import HASH_LAB_HTML
+from core.md_table_page import MD_TABLE_HTML
 from core.seo_discovery import LLMS_TXT, ROBOTS_TXT, SITEMAP_XML, WELL_KNOWN_MCP
 from core.helper_toolkit_page import HELPER_TOOLKIT_HTML
 from core.ledgermint_page import LEDGERMINT_HTML
@@ -229,9 +233,10 @@ async def landing_page() -> str:
     <pre>Streamable HTTP MCP Endpoint:
 https://eu-compliance-suite-api-w9d7.vercel.app/mcp
 
-Tools: audit_website_full_report · audit_eu_ai_act · audit_eu_greenwashing
-       audit_eu_compliance_full · audit_jsonld_schema · audit_robots_sitemap
-       audit_security_headers · audit_openapi_spec · audit_wcag_a11y</pre>
+Tools: audit_website_full_report · generate_llms_txt · audit_eu_ai_act
+       audit_eu_greenwashing · audit_eu_compliance_full · audit_jsonld_schema
+       audit_robots_sitemap · audit_security_headers · audit_openapi_spec
+       audit_wcag_a11y</pre>
     <h3>Combined Single-Pass REST API</h3>
     <pre>POST /v1/audit/full
 Content-Type: application/json
@@ -246,6 +251,7 @@ Content-Type: application/json
     <h3 style="margin-top:34px;">More Free Live Tools by F Labs</h3>
     <div class="links" style="margin-top:10px;">
       <a class="btn btn-secondary" href="/llms-audit">AI Search &amp; /llms.txt Auditor</a>
+      <a class="btn btn-secondary" href="/llms-gen">/llms.txt Generator</a>
       <a class="btn btn-secondary" href="/schema-check">JSON-LD Schema Validator</a>
       <a class="btn btn-secondary" href="/robots-audit">robots.txt AI Crawler Matrix</a>
       <a class="btn btn-secondary" href="/headers-audit">Security Headers Auditor</a>
@@ -261,6 +267,8 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/meta-preview">SERP &amp; Social Preview</a>
       <a class="btn btn-secondary" href="/contrast-lab">WCAG Contrast Checker</a>
       <a class="btn btn-secondary" href="/jwt-decode">Local JWT Decoder</a>
+      <a class="btn btn-secondary" href="/hash-lab">SHA-256 / UUID / Password</a>
+      <a class="btn btn-secondary" href="/md-table">CSV to Markdown Table</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
       <a class="btn btn-secondary" href="/polyquant">PolyEdge Lab</a>
       <a class="btn btn-secondary" href="/ledgermint?demo=1">LedgerMint Local Pro</a>
@@ -510,6 +518,44 @@ async def free_site_audit_endpoint(request: Request, payload: AuditRequest) -> d
     return run_site_audit_5in1(normalize_url(payload.url), timeout=6)
 
 
+@app.get("/llms-gen", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/llms-gen/", response_class=HTMLResponse, include_in_schema=False)
+async def llms_gen_page() -> str:
+    return LLMS_GEN_HTML
+
+
+@app.post("/v1/free/llms-gen")
+async def free_llms_gen_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
+    """Generate an llmstxt.org-compliant /llms.txt from homepage metadata + sitemap.xml."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 req/hr). Automate via Apify Store: https://apify.com/deft_pumice/ai-search-llms-auditor",
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide 'url'.")
+    ok, reason = validate_public_url(normalize_url(payload.url), resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+    return generate_llms_txt(normalize_url(payload.url), timeout=8)
+
+
+@app.get("/hash-lab", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/hash-lab/", response_class=HTMLResponse, include_in_schema=False)
+async def hash_lab_page() -> str:
+    return HASH_LAB_HTML
+
+
+@app.get("/md-table", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/md-table/", response_class=HTMLResponse, include_in_schema=False)
+async def md_table_page() -> str:
+    return MD_TABLE_HTML
+
+
 @app.post("/v1/free/pricing-diff")
 async def free_pricing_diff_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
     """Free rate-limited SaaS pricing page extractor & SHA-256 diff hasher."""
@@ -628,6 +674,7 @@ async def mcp_info() -> dict[str, Any]:
         "method": "POST",
         "tools": [
             "audit_website_full_report",
+            "generate_llms_txt",
             "audit_eu_ai_act",
             "audit_eu_greenwashing",
             "audit_eu_compliance_full",

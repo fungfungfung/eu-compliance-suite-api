@@ -23,7 +23,7 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertEqual(sp["urlCount"], len(PUBLIC_PATHS))
         ET.fromstring(SITEMAP_XML)
         self.assertIn("/mcp", LLMS_TXT)
-        self.assertEqual(len(WELL_KNOWN_MCP["tools"]), 9)
+        self.assertEqual(len(WELL_KNOWN_MCP["tools"]), 10)
 
     def test_homepage_scores_100_on_own_schema_validator(self) -> None:
         src = (Path(__file__).resolve().parent.parent / "api" / "index.py").read_text(encoding="utf-8")
@@ -48,6 +48,17 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("86/100 (Grade B)", md)
         self.assertIn("apify.com/deft_pumice", md)
         self.assertIn("[Headers] Add CSP", md)
+
+    def test_llms_generator_from_parts(self) -> None:
+        from core.llms_generator import build_llms_txt_from_parts
+
+        html = '<html><head><title>Demo App</title><meta name="description" content="Fast tool"></head><body><a href="/pricing">Pricing</a></body></html>'
+        sm = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://demo.app/docs</loc></url></urlset>'
+        r = build_llms_txt_from_parts("https://demo.app", html, sm)
+        self.assertEqual(r["source"], "sitemap.xml")
+        self.assertEqual(r["linkCount"], 1)
+        self.assertIn("# Demo App", r["llmsTxt"])
+        self.assertIn("https://demo.app/docs", r["llmsTxt"])
 
 
 if __name__ == "__main__":

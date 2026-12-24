@@ -8,6 +8,7 @@ PUBLIC_PATHS = [
     "/",
     "/site-audit",
     "/llms-audit",
+    "/llms-gen",
     "/schema-check",
     "/robots-audit",
     "/headers-audit",
@@ -23,6 +24,8 @@ PUBLIC_PATHS = [
     "/meta-preview",
     "/contrast-lab",
     "/jwt-decode",
+    "/hash-lab",
+    "/md-table",
     "/withdraw-sim",
     "/polyquant",
     "/ledgermint",
@@ -73,6 +76,7 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 - [5-in-1 Site Audit Report]({BASE_URL}/site-audit): Combined Schema, AI Crawlers, Security Headers, WCAG & EU Compliance + Markdown export.
 - [EU 2026 Compliance Hub]({BASE_URL}/): Overview of EU AI Act Article 50 & EmpCo anti-greenwashing compliance tools.
 - [AI Search & /llms.txt Auditor]({BASE_URL}/llms-audit): Score /llms.txt, AI bot robots.txt, JSON-LD, and MCP discovery.
+- [/llms.txt Generator]({BASE_URL}/llms-gen): Auto-generate llmstxt.org-compliant /llms.txt from any website.
 - [JSON-LD Schema Validator]({BASE_URL}/schema-check): Validate application/ld+json, Rich Results, OpenGraph, Twitter Cards & canonical.
 - [robots.txt AI Crawler Matrix]({BASE_URL}/robots-audit): Inspect GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot & sitemap.xml health.
 - [HTTP Security Headers Auditor]({BASE_URL}/headers-audit): Audit HSTS, CSP, X-Frame-Options, CORS & cookies with Nginx/Vercel snippets.
@@ -88,6 +92,8 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 - [SERP & Social Share Card Previewer]({BASE_URL}/meta-preview): Preview Google, X/LinkedIn & Slack link cards.
 - [WCAG Color Contrast Checker]({BASE_URL}/contrast-lab): AA/AAA luminance contrast ratio tester.
 - [Local JWT Decoder]({BASE_URL}/jwt-decode): Zero-upload browser-local JWT header/payload inspector.
+- [SHA-256 / UUID / Password Lab]({BASE_URL}/hash-lab): Web Crypto local hash, batch UUID v4 & password generator.
+- [CSV to Markdown Table]({BASE_URL}/md-table): Convert CSV/TSV/Excel to aligned Markdown tables.
 - [LedgerMint Local Pro Demo]({BASE_URL}/ledgermint?demo=1): Offline CSV reconciliation & tax-prep tool.
 - [WithdrawSim Stress-Tester]({BASE_URL}/withdraw-sim): Small-account withdrawal stress-tester & P4 research preview.
 - [PolyEdge Lab]({BASE_URL}/polyquant): Binomial / barrier pricing & friction simulator.
@@ -114,6 +120,7 @@ WELL_KNOWN_MCP = {
     "auth": "none (free rate-limited tier: 30 tool calls/hour/IP)",
     "tools": [
         "audit_website_full_report",
+        "generate_llms_txt",
         "audit_eu_ai_act",
         "audit_eu_greenwashing",
         "audit_eu_compliance_full",

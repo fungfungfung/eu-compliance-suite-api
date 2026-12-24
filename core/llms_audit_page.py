@@ -102,6 +102,7 @@ async function runAudit(){
           <div class="kpi"><div class="lbl">MCP</div><div class="val">${bd.mcpDiscovery??0}/15</div></div>
         </div>
         <h3 style="margin:12px 0 4px;font-size:14px;">Actionable Findings (${d.issuesCount})</h3>
+        <div style="margin:6px 0 8px;font-size:12.5px;color:#6ee7b7;">Missing <code>/llms.txt</code>? <a href="/llms-gen" style="color:#fcd34d;font-weight:700;">Generate one free in 3 seconds →</a></div>
         <ul class="issues">${iss}</ul>
       </div>
       <div class="card">
