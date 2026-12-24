@@ -6,9 +6,12 @@ from typing import Any
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
+from core.cron_lab_page import CRON_LAB_HTML
+from core.utm_builder_page import UTM_BUILDER_HTML
+from core.seo_discovery import LLMS_TXT, ROBOTS_TXT, SITEMAP_XML, WELL_KNOWN_MCP
 from core.helper_toolkit_page import HELPER_TOOLKIT_HTML
 from core.ledgermint_page import LEDGERMINT_HTML
 from core.llms_audit_page import LLMS_AUDIT_HTML
@@ -170,6 +173,15 @@ async def landing_page() -> str:
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>F Labs — EU 2026 Digital Compliance Suite API</title>
+  <meta name="description" content="Free online developer, SEO, AI-agent, and EU 2026 compliance tools: AI Act Art. 50, EmpCo anti-greenwashing, /llms.txt auditor, JSON-LD validator, security headers, OpenAPI linter, and an 8-tool remote MCP server." />
+  <link rel="canonical" href="https://eu-compliance-suite-api-w9d7.vercel.app/" />
+  <meta property="og:title" content="F Labs — Free Developer, SEO, AI Search &amp; EU Compliance Tools" />
+  <meta property="og:description" content="15+ free online tools, 8-tool Streamable HTTP MCP server, and pay-per-event Apify Store actors by F Labs." />
+  <meta property="og:image" content="https://eu-compliance-suite-api-w9d7.vercel.app/favicon.ico" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"F Labs","url":"https://eu-compliance-suite-api-w9d7.vercel.app/"},{"@type":"WebSite","name":"F Labs Developer & Compliance Suite","url":"https://eu-compliance-suite-api-w9d7.vercel.app/"}]}
+  </script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #081833; color: #f4f7fb; line-height: 1.6; }
     .wrap { max-width: 860px; margin: 0 auto; padding: 48px 24px; }
@@ -234,6 +246,8 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/mcp-audit">MCP Security Auditor</a>
       <a class="btn btn-secondary" href="/token-lab">Token Cost Calculator</a>
       <a class="btn btn-secondary" href="/pricing-diff">SaaS Pricing Extractor</a>
+      <a class="btn btn-secondary" href="/cron-lab">Cron Explainer</a>
+      <a class="btn btn-secondary" href="/utm-builder">Bulk UTM Builder</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
       <a class="btn btn-secondary" href="/polyquant">PolyEdge Lab</a>
       <a class="btn btn-secondary" href="/ledgermint?demo=1">LedgerMint Local Pro</a>
@@ -499,7 +513,40 @@ async def free_mcp_audit_endpoint(request: Request, payload: AuditRequest) -> di
 
 @app.get("/health")
 async def health_check() -> dict[str, str]:
-    return {"status": "ok", "service": "eu-2026-digital-compliance-suite", "version": "1.1.0"}
+    return {"status": "ok", "service": "eu-2026-digital-compliance-suite", "version": "1.2.0"}
+
+
+@app.get("/cron-lab", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/cron-lab/", response_class=HTMLResponse, include_in_schema=False)
+async def cron_lab_page() -> str:
+    return CRON_LAB_HTML
+
+
+@app.get("/utm-builder", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/utm-builder/", response_class=HTMLResponse, include_in_schema=False)
+async def utm_builder_page() -> str:
+    return UTM_BUILDER_HTML
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
+async def robots_txt_route() -> str:
+    return ROBOTS_TXT
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+async def sitemap_xml_route() -> Response:
+    return Response(content=SITEMAP_XML, media_type="application/xml")
+
+
+@app.get("/llms.txt", response_class=PlainTextResponse, include_in_schema=False)
+@app.get("/llms-full.txt", response_class=PlainTextResponse, include_in_schema=False)
+async def llms_txt_route() -> str:
+    return LLMS_TXT
+
+
+@app.get("/.well-known/mcp.json", include_in_schema=False)
+async def well_known_mcp_route() -> dict[str, Any]:
+    return WELL_KNOWN_MCP
 
 
 @app.get("/mcp")

@@ -1,0 +1,40 @@
+"""Tests verifying F Labs Hub passes its own Schema, Robots & Sitemap checks."""
+
+from __future__ import annotations
+
+import re
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from core.robots_auditor import parse_robots_txt, parse_sitemap_xml
+from core.schema_auditor import analyze_schema_html
+from core.seo_discovery import LLMS_TXT, PUBLIC_PATHS, ROBOTS_TXT, SITEMAP_XML, WELL_KNOWN_MCP
+
+
+class TestSeoDiscovery(unittest.TestCase):
+    def test_robots_sitemap_llms_and_mcp(self) -> None:
+        rp = parse_robots_txt(ROBOTS_TXT)
+        for bot in ("GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "Googlebot"):
+            self.assertEqual(rp["aiCrawlerMatrix"][bot], "allowed")
+        self.assertTrue(rp["sitemaps"])
+        sp = parse_sitemap_xml(SITEMAP_XML)
+        self.assertTrue(sp["validXml"])
+        self.assertEqual(sp["urlCount"], len(PUBLIC_PATHS))
+        ET.fromstring(SITEMAP_XML)
+        self.assertIn("/mcp", LLMS_TXT)
+        self.assertEqual(len(WELL_KNOWN_MCP["tools"]), 8)
+
+    def test_homepage_scores_100_on_own_schema_validator(self) -> None:
+        src = (Path(__file__).resolve().parent.parent / "api" / "index.py").read_text(encoding="utf-8")
+        m = re.search(r'async def landing_page\(\) -> str:\s+return """(.*?)"""', src, re.S)
+        self.assertIsNotNone(m)
+        res = analyze_schema_html("https://eu-compliance-suite-api-w9d7.vercel.app/", m.group(1))
+        self.assertGreaterEqual(res["score"], 90, res)
+        self.assertEqual(res["grade"], "A")
+        self.assertIn("Organization", res["schemaTypes"])
+        self.assertIn("WebSite", res["schemaTypes"])
+
+
+if __name__ == "__main__":
+    unittest.main()

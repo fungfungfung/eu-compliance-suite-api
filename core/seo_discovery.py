@@ -1,0 +1,114 @@
+"""AI Search / SEO discovery files for F Labs Vercel Hub (/robots.txt, /sitemap.xml, /llms.txt, /.well-known/mcp.json)."""
+
+from __future__ import annotations
+
+BASE_URL = "https://eu-compliance-suite-api-w9d7.vercel.app"
+
+PUBLIC_PATHS = [
+    "/",
+    "/llms-audit",
+    "/schema-check",
+    "/robots-audit",
+    "/headers-audit",
+    "/openapi-audit",
+    "/a11y-audit",
+    "/mcp-audit",
+    "/token-lab",
+    "/pricing-diff",
+    "/cron-lab",
+    "/utm-builder",
+    "/withdraw-sim",
+    "/polyquant",
+    "/ledgermint",
+    "/helper-toolkit",
+    "/parenting-guide",
+    "/stories",
+]
+
+ROBOTS_TXT = f"""User-agent: *
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: {BASE_URL}/sitemap.xml
+"""
+
+SITEMAP_XML = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + "\n".join(
+        f"  <url><loc>{BASE_URL}{p}</loc><changefreq>weekly</changefreq><priority>{'1.0' if p == '/' else '0.8'}</priority></url>"
+        for p in PUBLIC_PATHS
+    )
+    + "\n</urlset>\n"
+)
+
+LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
+
+> Free browser tools, an 8-tool Streamable HTTP MCP server, and pay-per-event Apify Store actors built by F Labs.
+
+## Free Online Web Tools
+- [EU 2026 Compliance Hub]({BASE_URL}/): Overview of EU AI Act Article 50 & EmpCo anti-greenwashing compliance tools.
+- [AI Search & /llms.txt Auditor]({BASE_URL}/llms-audit): Score /llms.txt, AI bot robots.txt, JSON-LD, and MCP discovery.
+- [JSON-LD Schema Validator]({BASE_URL}/schema-check): Validate application/ld+json, Rich Results, OpenGraph, Twitter Cards & canonical.
+- [robots.txt AI Crawler Matrix]({BASE_URL}/robots-audit): Inspect GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot & sitemap.xml health.
+- [HTTP Security Headers Auditor]({BASE_URL}/headers-audit): Audit HSTS, CSP, X-Frame-Options, CORS & cookies with Nginx/Vercel snippets.
+- [OpenAPI / Swagger Linter]({BASE_URL}/openapi-audit): Check agent-readiness & LLM tool-calling token cost of OpenAPI JSON specs.
+- [WCAG A11y Quick Auditor]({BASE_URL}/a11y-audit): Static HTML accessibility pre-check for alt tags, lang, headings & form labels.
+- [MCP Server Security Auditor]({BASE_URL}/mcp-audit): Security & token-bloat audit for remote Streamable HTTP MCP endpoints.
+- [Token Cost Calculator]({BASE_URL}/token-lab): Prompt & MCP JSON schema token estimator + one-click minifier.
+- [SaaS Pricing Extractor]({BASE_URL}/pricing-diff): Extract pricing tiers and SHA-256 diff hash from public pricing pages.
+- [Cron Expression Explainer]({BASE_URL}/cron-lab): Plain-English 5-field cron preview & GitHub/Vercel snippets.
+- [Bulk UTM Link Builder]({BASE_URL}/utm-builder): Generate standardized GA4 UTM URLs & CSV locally.
+- [LedgerMint Local Pro Demo]({BASE_URL}/ledgermint?demo=1): Offline CSV reconciliation & tax-prep tool.
+- [WithdrawSim Stress-Tester]({BASE_URL}/withdraw-sim): Small-account withdrawal stress-tester & P4 research preview.
+- [PolyEdge Lab]({BASE_URL}/polyquant): Binomial / barrier pricing & friction simulator.
+
+## Remote MCP Server (8 Read-Only Tools)
+- Endpoint: {BASE_URL}/mcp
+- Discovery: {BASE_URL}/.well-known/mcp.json
+- Tools: audit_eu_ai_act, audit_eu_greenwashing, audit_eu_compliance_full, audit_jsonld_schema, audit_robots_sitemap, audit_security_headers, audit_openapi_spec, audit_wcag_a11y
+
+## Public Apify Store Actors (Pay-Per-Event)
+- [EU AI Act Article 50 Auditor](https://apify.com/deft_pumice/eu-ai-act-article50-auditor) ($0.02/URL)
+- [EU EmpCo Anti-Greenwashing Auditor](https://apify.com/deft_pumice/eu-empco-greenwashing-auditor) ($0.02/URL)
+- [Polymarket Edge & Friction Scanner](https://apify.com/deft_pumice/polymarket-edge-friction-scanner) ($0.01/market)
+- [AI Search & /llms.txt Auditor](https://apify.com/deft_pumice/ai-search-llms-auditor) ($0.01/site)
+- [MCP Server Security Auditor](https://apify.com/deft_pumice/mcp-server-security-auditor) ($0.01/endpoint)
+"""
+
+WELL_KNOWN_MCP = {
+    "name": "eu-2026-digital-compliance-mcp",
+    "version": "1.2.0",
+    "description": "F Labs read-only Streamable HTTP MCP server for EU AI Act Art. 50, EmpCo anti-greenwashing, JSON-LD schema, robots.txt AI crawler matrix, security headers, OpenAPI linting, and WCAG quick checks.",
+    "endpoint": f"{BASE_URL}/mcp",
+    "transport": "streamable-http",
+    "auth": "none (free rate-limited tier: 30 tool calls/hour/IP)",
+    "tools": [
+        "audit_eu_ai_act",
+        "audit_eu_greenwashing",
+        "audit_eu_compliance_full",
+        "audit_jsonld_schema",
+        "audit_robots_sitemap",
+        "audit_security_headers",
+        "audit_openapi_spec",
+        "audit_wcag_a11y",
+    ],
+    "apifyStore": "https://apify.com/deft_pumice",
+}
