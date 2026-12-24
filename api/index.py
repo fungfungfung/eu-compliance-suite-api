@@ -57,6 +57,17 @@ app = FastAPI(
 )
 
 
+@app.middleware("http")
+async def _security_headers_mw(request: Request, call_next: Any) -> Response:
+    resp = await call_next(request)
+    resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    return resp
+
+
 class AuditRequest(BaseModel):
     url: str | None = Field(
         default=None,
