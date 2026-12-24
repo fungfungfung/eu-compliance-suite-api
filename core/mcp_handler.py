@@ -35,6 +35,7 @@ UPGRADE_OPTIONS = {
 MCP_TOOLS: list[dict[str, Any]] = [
     {
         "name": "audit_eu_ai_act",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True},
         "description": (
             "Audit a website URL or raw HTML snippet for EU AI Act Article 50 transparency compliance "
             "(enforced Aug 2, 2026; fines up to EUR 15M or 3% turnover). Detects 20+ AI chatbot SDKs, "
@@ -62,6 +63,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "audit_eu_greenwashing",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True},
         "description": (
             "Audit a website or e-commerce product page for EU Anti-Greenwashing compliance under "
             "EmpCo / ECGT Directive (EU) 2024/825 (enforced Sept 27, 2026; fines at least 4% turnover). "
@@ -89,6 +91,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "audit_eu_compliance_full",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True},
         "description": (
             "Run BOTH EU AI Act Article 50 and EU EmpCo Anti-Greenwashing audits in a single pass. "
             "Returns a combined 0-100 compliance score, overall grade (A-F), critical risk flags, "

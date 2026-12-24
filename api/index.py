@@ -195,6 +195,16 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="https://apify.com/deft_pumice">Bulk Actors on Apify Store</a>
       <a class="btn btn-secondary" href="/docs">OpenAPI Docs</a>
     </div>
+    <h3 style="margin-top:34px;">More Free Live Tools by F Labs</h3>
+    <div class="links" style="margin-top:10px;">
+      <a class="btn btn-secondary" href="/llms-audit">AI Search &amp; /llms.txt Auditor</a>
+      <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
+      <a class="btn btn-secondary" href="/polyquant">PolyEdge Lab</a>
+      <a class="btn btn-secondary" href="/ledgermint?demo=1">LedgerMint Local Pro</a>
+      <a class="btn btn-secondary" href="/helper-toolkit">Helper AI Toolkit</a>
+      <a class="btn btn-secondary" href="/parenting-guide">45-Day Parenting Guide</a>
+      <a class="btn btn-secondary" href="/stories">12 Micro-Stories</a>
+    </div>
     <footer>Crafted by F Labs · Automated technical pre-screening (not formal legal advice).</footer>
   </div>
 </body>
