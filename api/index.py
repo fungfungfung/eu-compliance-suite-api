@@ -20,6 +20,7 @@ from core.parenting_guide_page import PARENTING_GUIDE_HTML
 from core.polyquant_page import POLYQUANT_HTML
 from core.security import validate_public_url, verify_rapidapi_secret
 from core.stories_page import STORIES_HTML
+from core.token_lab_page import TOKEN_LAB_HTML
 from core.withdraw_sim_page import WITHDRAW_SIM_HTML
 from core.suite import (
     audit_ai_act_html,
@@ -201,6 +202,7 @@ Content-Type: application/json
     <div class="links" style="margin-top:10px;">
       <a class="btn btn-secondary" href="/llms-audit">AI Search &amp; /llms.txt Auditor</a>
       <a class="btn btn-secondary" href="/mcp-audit">MCP Security Auditor</a>
+      <a class="btn btn-secondary" href="/token-lab">Token Cost Calculator</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
       <a class="btn btn-secondary" href="/polyquant">PolyEdge Lab</a>
       <a class="btn btn-secondary" href="/ledgermint?demo=1">LedgerMint Local Pro</a>
@@ -280,6 +282,12 @@ async def free_llms_audit_endpoint(request: Request, payload: AuditRequest) -> d
 @app.get("/mcp-audit/", response_class=HTMLResponse, include_in_schema=False)
 async def mcp_audit_preview_page() -> str:
     return MCP_AUDIT_HTML
+
+
+@app.get("/token-lab", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/token-lab/", response_class=HTMLResponse, include_in_schema=False)
+async def token_lab_page() -> str:
+    return TOKEN_LAB_HTML
 
 
 @app.post("/v1/free/mcp-audit")
