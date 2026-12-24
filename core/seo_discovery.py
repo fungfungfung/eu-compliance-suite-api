@@ -17,6 +17,8 @@ PUBLIC_PATHS = [
     "/pricing-diff",
     "/cron-lab",
     "/utm-builder",
+    "/json-format",
+    "/regex-lab",
     "/withdraw-sim",
     "/polyquant",
     "/ledgermint",
@@ -76,6 +78,8 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 - [SaaS Pricing Extractor]({BASE_URL}/pricing-diff): Extract pricing tiers and SHA-256 diff hash from public pricing pages.
 - [Cron Expression Explainer]({BASE_URL}/cron-lab): Plain-English 5-field cron preview & GitHub/Vercel snippets.
 - [Bulk UTM Link Builder]({BASE_URL}/utm-builder): Generate standardized GA4 UTM URLs & CSV locally.
+- [JSON Formatter & Token Minifier]({BASE_URL}/json-format): Format, validate, sort keys & minify JSON locally.
+- [Online Regex Tester]({BASE_URL}/regex-lab): Client-side regex highlighter & dev/SEO presets.
 - [LedgerMint Local Pro Demo]({BASE_URL}/ledgermint?demo=1): Offline CSV reconciliation & tax-prep tool.
 - [WithdrawSim Stress-Tester]({BASE_URL}/withdraw-sim): Small-account withdrawal stress-tester & P4 research preview.
 - [PolyEdge Lab]({BASE_URL}/polyquant): Binomial / barrier pricing & friction simulator.

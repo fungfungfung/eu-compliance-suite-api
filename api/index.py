@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field
 
 from core.cron_lab_page import CRON_LAB_HTML
 from core.utm_builder_page import UTM_BUILDER_HTML
+from core.json_format_page import JSON_FORMAT_HTML
+from core.regex_lab_page import REGEX_LAB_HTML
 from core.seo_discovery import LLMS_TXT, ROBOTS_TXT, SITEMAP_XML, WELL_KNOWN_MCP
 from core.helper_toolkit_page import HELPER_TOOLKIT_HTML
 from core.ledgermint_page import LEDGERMINT_HTML
@@ -248,6 +250,8 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/pricing-diff">SaaS Pricing Extractor</a>
       <a class="btn btn-secondary" href="/cron-lab">Cron Explainer</a>
       <a class="btn btn-secondary" href="/utm-builder">Bulk UTM Builder</a>
+      <a class="btn btn-secondary" href="/json-format">JSON Formatter &amp; Minifier</a>
+      <a class="btn btn-secondary" href="/regex-lab">Regex Tester</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
       <a class="btn btn-secondary" href="/polyquant">PolyEdge Lab</a>
       <a class="btn btn-secondary" href="/ledgermint?demo=1">LedgerMint Local Pro</a>
@@ -526,6 +530,18 @@ async def cron_lab_page() -> str:
 @app.get("/utm-builder/", response_class=HTMLResponse, include_in_schema=False)
 async def utm_builder_page() -> str:
     return UTM_BUILDER_HTML
+
+
+@app.get("/json-format", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/json-format/", response_class=HTMLResponse, include_in_schema=False)
+async def json_format_page() -> str:
+    return JSON_FORMAT_HTML
+
+
+@app.get("/regex-lab", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/regex-lab/", response_class=HTMLResponse, include_in_schema=False)
+async def regex_lab_page() -> str:
+    return REGEX_LAB_HTML
 
 
 @app.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
