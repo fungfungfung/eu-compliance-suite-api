@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field
 
 from core.helper_toolkit_page import HELPER_TOOLKIT_HTML
 from core.ledgermint_page import LEDGERMINT_HTML
+from core.llms_audit_page import LLMS_AUDIT_HTML
+from core.llms_auditor import audit_site as audit_llms_site
 from core.mcp_handler import SERVER_INFO, check_mcp_rate_limit, handle_mcp_request
 from core.parenting_guide_page import PARENTING_GUIDE_HTML
 from core.polyquant_page import POLYQUANT_HTML
@@ -233,6 +235,32 @@ async def polyquant_preview_page() -> str:
 @app.get("/withdraw-sim/", response_class=HTMLResponse, include_in_schema=False)
 async def withdraw_sim_preview_page() -> str:
     return WITHDRAW_SIM_HTML
+
+
+@app.get("/llms-audit", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/llms-audit/", response_class=HTMLResponse, include_in_schema=False)
+async def llms_audit_preview_page() -> str:
+    return LLMS_AUDIT_HTML
+
+
+@app.post("/v1/free/llms-audit")
+async def free_llms_audit_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
+    """Free rate-limited single-URL AI Search / llms.txt / MCP readiness audit."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 audits/hr). Batch-audit via Apify Store: https://apify.com/deft_pumice/ai-search-llms-auditor",
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide 'url'.")
+    ok, reason = validate_public_url(normalize_url(payload.url), resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+    return audit_llms_site(payload.url, check_llms_full=True, check_mcp_discovery=True, timeout=8)
 
 
 @app.get("/health")
