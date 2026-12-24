@@ -14,6 +14,8 @@ from core.utm_builder_page import UTM_BUILDER_HTML
 from core.json_format_page import JSON_FORMAT_HTML
 from core.regex_lab_page import REGEX_LAB_HTML
 from core.meta_preview_page import META_PREVIEW_HTML
+from core.contrast_lab_page import CONTRAST_LAB_HTML
+from core.jwt_decode_page import JWT_DECODE_HTML
 from core.seo_discovery import LLMS_TXT, ROBOTS_TXT, SITEMAP_XML, WELL_KNOWN_MCP
 from core.helper_toolkit_page import HELPER_TOOLKIT_HTML
 from core.ledgermint_page import LEDGERMINT_HTML
@@ -257,6 +259,8 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/json-format">JSON Formatter &amp; Minifier</a>
       <a class="btn btn-secondary" href="/regex-lab">Regex Tester</a>
       <a class="btn btn-secondary" href="/meta-preview">SERP &amp; Social Preview</a>
+      <a class="btn btn-secondary" href="/contrast-lab">WCAG Contrast Checker</a>
+      <a class="btn btn-secondary" href="/jwt-decode">Local JWT Decoder</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
       <a class="btn btn-secondary" href="/polyquant">PolyEdge Lab</a>
       <a class="btn btn-secondary" href="/ledgermint?demo=1">LedgerMint Local Pro</a>
@@ -579,6 +583,18 @@ async def regex_lab_page() -> str:
 @app.get("/meta-preview/", response_class=HTMLResponse, include_in_schema=False)
 async def meta_preview_page() -> str:
     return META_PREVIEW_HTML
+
+
+@app.get("/contrast-lab", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/contrast-lab/", response_class=HTMLResponse, include_in_schema=False)
+async def contrast_lab_page() -> str:
+    return CONTRAST_LAB_HTML
+
+
+@app.get("/jwt-decode", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/jwt-decode/", response_class=HTMLResponse, include_in_schema=False)
+async def jwt_decode_page() -> str:
+    return JWT_DECODE_HTML
 
 
 @app.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)

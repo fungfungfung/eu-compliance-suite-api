@@ -21,6 +21,8 @@ PUBLIC_PATHS = [
     "/json-format",
     "/regex-lab",
     "/meta-preview",
+    "/contrast-lab",
+    "/jwt-decode",
     "/withdraw-sim",
     "/polyquant",
     "/ledgermint",
@@ -84,6 +86,8 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 - [JSON Formatter & Token Minifier]({BASE_URL}/json-format): Format, validate, sort keys & minify JSON locally.
 - [Online Regex Tester]({BASE_URL}/regex-lab): Client-side regex highlighter & dev/SEO presets.
 - [SERP & Social Share Card Previewer]({BASE_URL}/meta-preview): Preview Google, X/LinkedIn & Slack link cards.
+- [WCAG Color Contrast Checker]({BASE_URL}/contrast-lab): AA/AAA luminance contrast ratio tester.
+- [Local JWT Decoder]({BASE_URL}/jwt-decode): Zero-upload browser-local JWT header/payload inspector.
 - [LedgerMint Local Pro Demo]({BASE_URL}/ledgermint?demo=1): Offline CSV reconciliation & tax-prep tool.
 - [WithdrawSim Stress-Tester]({BASE_URL}/withdraw-sim): Small-account withdrawal stress-tester & P4 research preview.
 - [PolyEdge Lab]({BASE_URL}/polyquant): Binomial / barrier pricing & friction simulator.
