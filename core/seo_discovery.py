@@ -6,6 +6,7 @@ BASE_URL = "https://eu-compliance-suite-api-w9d7.vercel.app"
 
 PUBLIC_PATHS = [
     "/",
+    "/site-audit",
     "/llms-audit",
     "/schema-check",
     "/robots-audit",
@@ -66,6 +67,7 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 > Free browser tools, an 8-tool Streamable HTTP MCP server, and pay-per-event Apify Store actors built by F Labs.
 
 ## Free Online Web Tools
+- [5-in-1 Site Audit Report]({BASE_URL}/site-audit): Combined Schema, AI Crawlers, Security Headers, WCAG & EU Compliance + Markdown export.
 - [EU 2026 Compliance Hub]({BASE_URL}/): Overview of EU AI Act Article 50 & EmpCo anti-greenwashing compliance tools.
 - [AI Search & /llms.txt Auditor]({BASE_URL}/llms-audit): Score /llms.txt, AI bot robots.txt, JSON-LD, and MCP discovery.
 - [JSON-LD Schema Validator]({BASE_URL}/schema-check): Validate application/ld+json, Rich Results, OpenGraph, Twitter Cards & canonical.
@@ -105,6 +107,7 @@ WELL_KNOWN_MCP = {
     "transport": "streamable-http",
     "auth": "none (free rate-limited tier: 30 tool calls/hour/IP)",
     "tools": [
+        "audit_website_full_report",
         "audit_eu_ai_act",
         "audit_eu_greenwashing",
         "audit_eu_compliance_full",

@@ -23,6 +23,7 @@ from .robots_auditor import audit_robots_and_sitemap
 from .headers_auditor import audit_headers_url
 from .openapi_auditor import audit_openapi_url
 from .a11y_auditor import audit_a11y_url
+from .site_audit_engine import run_site_audit_5in1
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-03-26", "2024-11-05")
 SERVER_INFO = {
@@ -197,6 +198,22 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "required": ["url"],
         },
     },
+    {
+        "name": "audit_website_full_report",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": True},
+        "description": (
+            "5-in-1 website audit combining JSON-LD/OG SEO, AI Crawler robots.txt & sitemap, "
+            "HTTP security headers, WCAG quick a11y, and EU AI Act/EmpCo screening, returning "
+            "overall 0-100 score and a client-ready Markdown report."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "Public website URL to run 5-in-1 audit on."},
+            },
+            "required": ["url"],
+        },
+    },
 ]
 
 # Simple in-memory per-IP sliding window rate limiter for free MCP traffic
@@ -288,6 +305,7 @@ async def handle_mcp_request(
             "audit_security_headers",
             "audit_openapi_spec",
             "audit_wcag_a11y",
+            "audit_website_full_report",
         )
         if tool_name not in valid_tools:
             return _jsonrpc_error(req_id, -32602, f"Unknown tool: {tool_name}")
@@ -295,7 +313,7 @@ async def handle_mcp_request(
         if not isinstance(arguments, dict):
             return _jsonrpc_error(req_id, -32602, "Tool arguments must be an object.")
 
-        if tool_name in ("audit_jsonld_schema", "audit_robots_sitemap", "audit_security_headers", "audit_openapi_spec", "audit_wcag_a11y"):
+        if tool_name in ("audit_jsonld_schema", "audit_robots_sitemap", "audit_security_headers", "audit_openapi_spec", "audit_wcag_a11y", "audit_website_full_report"):
             target_url = arguments.get("url")
             if not isinstance(target_url, str) or not target_url.strip():
                 return _jsonrpc_ok(req_id, {"isError": True, "content": [{"type": "text", "text": "Error: Provide 'url'."}]})
@@ -313,6 +331,8 @@ async def handle_mcp_request(
                     report = audit_headers_url(norm, timeout=8)
                 elif tool_name == "audit_openapi_spec":
                     report = audit_openapi_url(norm, timeout=8)
+                elif tool_name == "audit_website_full_report":
+                    report = run_site_audit_5in1(norm, timeout=6)
                 else:
                     report = audit_a11y_url(norm, timeout=8)
                 report["upgrade_options"] = UPGRADE_OPTIONS

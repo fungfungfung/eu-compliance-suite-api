@@ -35,6 +35,8 @@ from core.openapi_audit_page import OPENAPI_AUDIT_HTML
 from core.openapi_auditor import audit_openapi_url
 from core.a11y_audit_page import A11Y_AUDIT_HTML
 from core.a11y_auditor import audit_a11y_url
+from core.site_audit_engine import run_site_audit_5in1
+from core.site_audit_page import SITE_AUDIT_HTML
 from core.security import validate_public_url, verify_rapidapi_secret
 from core.stories_page import STORIES_HTML
 from core.token_lab_page import TOKEN_LAB_HTML
@@ -224,16 +226,17 @@ async def landing_page() -> str:
     <pre>Streamable HTTP MCP Endpoint:
 https://eu-compliance-suite-api-w9d7.vercel.app/mcp
 
-Tools: audit_eu_ai_act · audit_eu_greenwashing · audit_eu_compliance_full
-       audit_jsonld_schema · audit_robots_sitemap · audit_security_headers
-       audit_openapi_spec · audit_wcag_a11y</pre>
+Tools: audit_website_full_report · audit_eu_ai_act · audit_eu_greenwashing
+       audit_eu_compliance_full · audit_jsonld_schema · audit_robots_sitemap
+       audit_security_headers · audit_openapi_spec · audit_wcag_a11y</pre>
     <h3>Combined Single-Pass REST API</h3>
     <pre>POST /v1/audit/full
 Content-Type: application/json
 
 {"url": "https://example.com", "check_linked_pages": true, "compact_output": true}</pre>
     <div class="links">
-      <a class="btn btn-primary" href="https://rapidapi.com/fungfungfung/api/eu-ai-act-and-anti-greenwashing-compliance-api">Subscribe on RapidAPI ($19/mo)</a>
+      <a class="btn btn-primary" href="/site-audit">Free 5-in-1 Site Audit Report →</a>
+      <a class="btn btn-secondary" href="https://rapidapi.com/fungfungfung/api/eu-ai-act-and-anti-greenwashing-compliance-api">Subscribe on RapidAPI ($19/mo)</a>
       <a class="btn btn-secondary" href="https://apify.com/deft_pumice">Bulk Actors on Apify Store</a>
       <a class="btn btn-secondary" href="/docs">OpenAPI Docs</a>
     </div>
@@ -475,6 +478,32 @@ async def free_a11y_audit_endpoint(request: Request, payload: AuditRequest) -> d
     return audit_a11y_url(normalize_url(payload.url), timeout=8)
 
 
+@app.get("/site-audit", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/site-audit/", response_class=HTMLResponse, include_in_schema=False)
+async def site_audit_page() -> str:
+    return SITE_AUDIT_HTML
+
+
+@app.post("/v1/free/site-audit")
+async def free_site_audit_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
+    """Flagship 5-in-1 website audit returning dimension scores & white-label Markdown report."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 req/hr). Batch-audit via Apify Store: https://apify.com/deft_pumice",
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide 'url'.")
+    ok, reason = validate_public_url(normalize_url(payload.url), resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+    return run_site_audit_5in1(normalize_url(payload.url), timeout=6)
+
+
 @app.post("/v1/free/pricing-diff")
 async def free_pricing_diff_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
     """Free rate-limited SaaS pricing page extractor & SHA-256 diff hasher."""
@@ -574,6 +603,7 @@ async def mcp_info() -> dict[str, Any]:
         "endpoint": "/mcp",
         "method": "POST",
         "tools": [
+            "audit_website_full_report",
             "audit_eu_ai_act",
             "audit_eu_greenwashing",
             "audit_eu_compliance_full",

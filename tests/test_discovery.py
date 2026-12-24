@@ -23,7 +23,7 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertEqual(sp["urlCount"], len(PUBLIC_PATHS))
         ET.fromstring(SITEMAP_XML)
         self.assertIn("/mcp", LLMS_TXT)
-        self.assertEqual(len(WELL_KNOWN_MCP["tools"]), 8)
+        self.assertEqual(len(WELL_KNOWN_MCP["tools"]), 9)
 
     def test_homepage_scores_100_on_own_schema_validator(self) -> None:
         src = (Path(__file__).resolve().parent.parent / "api" / "index.py").read_text(encoding="utf-8")
@@ -34,6 +34,20 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertEqual(res["grade"], "A")
         self.assertIn("Organization", res["schemaTypes"])
         self.assertIn("WebSite", res["schemaTypes"])
+
+    def test_site_audit_markdown_report(self) -> None:
+        from core.site_audit_engine import build_markdown_report
+
+        md = build_markdown_report(
+            "https://example.com",
+            86,
+            "B",
+            {"JSON-LD": {"score": 100, "grade": "A", "issues": []}, "Headers": {"score": 70, "grade": "C", "issues": ["Add CSP"]}},
+            ["[Headers] Add CSP"],
+        )
+        self.assertIn("86/100 (Grade B)", md)
+        self.assertIn("apify.com/deft_pumice", md)
+        self.assertIn("[Headers] Add CSP", md)
 
 
 if __name__ == "__main__":

@@ -45,6 +45,7 @@ class TestMcpHandler(unittest.TestCase):
                 "audit_security_headers",
                 "audit_openapi_spec",
                 "audit_wcag_a11y",
+                "audit_website_full_report",
             ],
         )
 
