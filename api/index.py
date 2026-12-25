@@ -20,6 +20,7 @@ from core.llms_generator import generate_llms_txt
 from core.llms_gen_page import LLMS_GEN_HTML
 from core.backtest_auditor import audit_backtest_csv
 from core.backtest_audit_page import BACKTEST_AUDIT_HTML
+from core.eu_checker_page import EU_CHECKER_HTML
 from core.hash_lab_page import HASH_LAB_HTML
 from core.md_table_page import MD_TABLE_HTML
 from core.seo_discovery import LLMS_TXT, ROBOTS_TXT, SITEMAP_XML, WELL_KNOWN_MCP
@@ -273,6 +274,7 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/md-table">CSV to Markdown Table</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
       <a class="btn btn-secondary" href="/backtest-audit">AI Backtest BS Detector</a>
+      <a class="btn btn-secondary" href="/eu-ai-act-checker">EU AI Act &amp; EmpCo Checker</a>
       <a class="btn btn-secondary" href="/polyquant">PolyEdge Lab</a>
       <a class="btn btn-secondary" href="/ledgermint?demo=1">LedgerMint Local Pro</a>
       <a class="btn btn-secondary" href="/helper-toolkit">Helper AI Toolkit</a>
@@ -563,6 +565,46 @@ class BacktestAuditRequest(BaseModel):
 @app.get("/backtest-audit/", response_class=HTMLResponse, include_in_schema=False)
 async def backtest_audit_page() -> str:
     return BACKTEST_AUDIT_HTML
+
+
+@app.get("/eu-ai-act-checker", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/eu-ai-act-checker/", response_class=HTMLResponse, include_in_schema=False)
+async def eu_ai_act_checker_page() -> str:
+    return EU_CHECKER_HTML
+
+
+@app.post("/v1/free/eu-audit")
+async def free_eu_audit_endpoint(request: Request, payload: AuditRequest) -> dict[str, Any]:
+    """Free rate-limited EU AI Act Art. 50 + EmpCo anti-greenwashing website checker."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 req/hr). Batch scan via Apify: https://apify.com/deft_pumice/eu-ai-act-article50-auditor",
+        )
+    if payload.html is not None:
+        return audit_full_suite_html(
+            payload.url or "inline://html",
+            payload.html,
+            http_status=200,
+            policy_pages=[],
+            sustainability_pages=[],
+            compact_output=True,
+        )
+    if not payload.url:
+        raise HTTPException(status_code=400, detail="Provide 'url' or 'html'.")
+    ok, reason = validate_public_url(normalize_url(payload.url), resolve_dns=True)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid URL: {reason}")
+    status_code, final_url, html, policy_pages, esg_pages = await _fetch_target(
+        payload.url, 10, discover_policy=payload.check_linked_pages, discover_esg=payload.check_linked_pages
+    )
+    return audit_full_suite_html(
+        final_url, html, http_status=status_code, policy_pages=policy_pages, sustainability_pages=esg_pages, compact_output=True
+    )
 
 
 @app.post("/v1/free/backtest-audit")

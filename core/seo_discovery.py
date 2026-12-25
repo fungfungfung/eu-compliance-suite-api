@@ -28,6 +28,7 @@ PUBLIC_PATHS = [
     "/md-table",
     "/withdraw-sim",
     "/backtest-audit",
+    "/eu-ai-act-checker",
     "/polyquant",
     "/ledgermint",
     "/helper-toolkit",
@@ -76,6 +77,7 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 ## Free Online Web Tools
 - [5-in-1 Site Audit Report]({BASE_URL}/site-audit): Combined Schema, AI Crawlers, Security Headers, WCAG & EU Compliance + Markdown export.
 - [EU 2026 Compliance Hub]({BASE_URL}/): Overview of EU AI Act Article 50 & EmpCo anti-greenwashing compliance tools.
+- [EU AI Act & EmpCo Checker]({BASE_URL}/eu-ai-act-checker): Free interactive website pre-screener for EU AI Act Art. 50 & Directive 2024/825.
 - [AI Search & /llms.txt Auditor]({BASE_URL}/llms-audit): Score /llms.txt, AI bot robots.txt, JSON-LD, and MCP discovery.
 - [/llms.txt Generator]({BASE_URL}/llms-gen): Auto-generate llmstxt.org-compliant /llms.txt from any website.
 - [JSON-LD Schema Validator]({BASE_URL}/schema-check): Validate application/ld+json, Rich Results, OpenGraph, Twitter Cards & canonical.

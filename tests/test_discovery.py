@@ -22,6 +22,8 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertTrue(sp["validXml"])
         self.assertEqual(sp["urlCount"], len(PUBLIC_PATHS))
         ET.fromstring(SITEMAP_XML)
+        self.assertIn("/eu-ai-act-checker", PUBLIC_PATHS)
+        self.assertIn("/eu-ai-act-checker", SITEMAP_XML)
         self.assertIn("/mcp", LLMS_TXT)
         self.assertEqual(len(WELL_KNOWN_MCP["tools"]), 11)
 
