@@ -78,13 +78,17 @@ BACKTEST_AUDIT_HTML = f"""<!doctype html>
             <div id="gradeText" style="font-size:18px;font-weight:700;"></div>
             <div id="verdictText" style="color:var(--mut);font-size:14px;"></div>
           </div>
-          <button class="btn-sec" style="margin-left:auto;" onclick="copyMd()">Copy Markdown Report</button>
+          <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-pri" onclick="downloadShareCard()">Download Share Card (PNG)</button>
+            <button class="btn-sec" onclick="copyMd()">Copy Markdown Report</button>
+          </div>
         </div>
         <div id="statsRow" style="margin-top:12px;font-size:13px;color:var(--mut);"></div>
       </div>
 
       <div class="card">
         <h3 style="margin:0 0 8px;">Friction Stress Matrix (Slippage + Fees per Round-Trip)</h3>
+        <div id="curveChart" style="margin:6px 0 12px;background:#090d16;border:1px solid var(--line);border-radius:10px;padding:10px;"></div>
         <table>
           <thead><tr><th>Tier</th><th>Final Equity</th><th>Net Return</th><th>Max DD</th><th>Survives?</th></tr></thead>
           <tbody id="matrixBody"></tbody>
@@ -112,11 +116,57 @@ BACKTEST_AUDIT_HTML = f"""<!doctype html>
 
 <script>
 const DEMOS = {_DEMOS_JSON};
+const TIER_COLORS = ["#34d399", "#38bdf8", "#f59e0b", "#f87171"];
 let lastMd = "";
+let lastAuditData = null;
+let lastInitCap = 6000;
 
 function loadDemo(key) {{
   document.getElementById("csvInput").value = DEMOS[key].csv;
   runAudit();
+}}
+
+function renderEquitySvg(matrix, initCap) {{
+  const box = document.getElementById("curveChart");
+  if (!matrix || !matrix.length || !matrix[0].equityCurve || !matrix[0].equityCurve.length) {{
+    box.innerHTML = "";
+    return;
+  }}
+  const W = 860, H = 220, PL = 56, PR = 112, PT = 16, PB = 26;
+  const cw = W - PL - PR, ch = H - PT - PB;
+  let allVals = [initCap];
+  matrix.forEach(r => (r.equityCurve || []).forEach(v => allVals.push(v)));
+  const minV = Math.min(...allVals);
+  const maxV = Math.max(...allVals);
+  const span = Math.max(1, maxV - minV);
+  const padMin = Math.max(0, minV - span * 0.08);
+  const padMax = maxV + span * 0.08;
+  const denom = Math.max(1, padMax - padMin);
+  const yOf = v => PT + ch - ((v - padMin) / denom) * ch;
+  const xOf = (i, len) => PL + (len > 1 ? (i / (len - 1)) * cw : cw / 2);
+
+  const baseY = yOf(initCap);
+  let paths = `<line x1="${{PL}}" y1="${{baseY.toFixed(1)}}" x2="${{W - PR}}" y2="${{baseY.toFixed(1)}}" stroke="#475569" stroke-dasharray="5,5" stroke-width="1"/>`;
+  paths += `<text x="${{PL - 8}}" y="${{(baseY + 4).toFixed(1)}}" fill="#94a3b8" font-size="11" text-anchor="end">$${{Math.round(initCap).toLocaleString()}}</text>`;
+  paths += `<text x="${{PL - 8}}" y="${{PT + 8}}" fill="#64748b" font-size="10" text-anchor="end">$${{Math.round(padMax).toLocaleString()}}</text>`;
+  paths += `<text x="${{PL - 8}}" y="${{PT + ch}}" fill="#64748b" font-size="10" text-anchor="end">$${{Math.round(padMin).toLocaleString()}}</text>`;
+
+  let legend = "";
+  matrix.forEach((r, idx) => {{
+    const col = TIER_COLORS[idx % TIER_COLORS.length];
+    const pts = (r.equityCurve || []).map((v, i, arr) => `${{xOf(i, arr.length).toFixed(1)}},${{yOf(v).toFixed(1)}}`).join(" ");
+    const endV = r.equityCurve[r.equityCurve.length - 1];
+    const endY = Math.max(PT + 10, Math.min(PT + ch, yOf(endV) + (idx - 1.5) * 3));
+    paths += `<polyline fill="none" stroke="${{col}}" stroke-width="2.4" stroke-linejoin="round" points="${{pts}}"/>`;
+    paths += `<circle cx="${{xOf(r.equityCurve.length - 1, r.equityCurve.length).toFixed(1)}}" cy="${{yOf(endV).toFixed(1)}}" r="3" fill="${{col}}"/>`;
+    paths += `<text x="${{W - PR + 8}}" y="${{(endY + 4).toFixed(1)}}" fill="${{col}}" font-size="11" font-weight="600">$${{Math.round(endV).toLocaleString()}}</text>`;
+    legend += `<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#cbd5e1;margin-right:14px;"><i style="display:inline-block;width:12px;height:3px;background:${{col}};border-radius:2px;"></i>${{r.label}}</span>`;
+  }});
+
+  box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">${{legend}}</div>` +
+    `<svg viewBox="0 0 ${{W}} ${{H}}" style="width:100%;height:auto;display:block;" role="img" aria-label="4-tier slippage equity curves">${{paths}}` +
+    `<text x="${{PL}}" y="${{H - 6}}" fill="#64748b" font-size="10">Start</text>` +
+    `<text x="${{W - PR}}" y="${{H - 6}}" fill="#64748b" font-size="10" text-anchor="end">End of Sample</text></svg>`;
 }}
 
 async function runAudit() {{
@@ -134,6 +184,8 @@ async function runAudit() {{
     const data = await res.json();
     if (!res.ok) {{ err.textContent = data.detail || "Audit error."; return; }}
     lastMd = data.markdownReport || "";
+    lastAuditData = data;
+    lastInitCap = initial_capital;
     const sc = data.realismScore;
     const sb = document.getElementById("scoreBig");
     sb.textContent = sc;
@@ -142,6 +194,8 @@ async function runAudit() {{
     document.getElementById("verdictText").textContent = data.verdict;
     document.getElementById("statsRow").textContent =
       `Trades: ${{data.tradeCount}}  |  Win Rate: ${{data.winRatePct}}%  |  Avg Trade: ${{data.avgReturnPct}}%  |  PF: ${{data.profitFactor}}  |  t-stat: ${{data.tStatApprox}}  |  Max Loss Streak: ${{data.maxConsecutiveLosses}}  |  Top-3 Concentration: ${{data.top3ProfitConcentrationPct}}%`;
+
+    renderEquitySvg(data.frictionMatrix, initial_capital);
 
     const mb = document.getElementById("matrixBody");
     mb.innerHTML = "";
@@ -167,6 +221,106 @@ async function runAudit() {{
   }} catch (e) {{
     err.textContent = "Network error: " + e.message;
   }}
+}}
+
+function downloadShareCard() {{
+  if (!lastAuditData) return;
+  const d = lastAuditData;
+  const cv = document.createElement("canvas");
+  cv.width = 1200;
+  cv.height = 630;
+  const ctx = cv.getContext("2d");
+
+  ctx.fillStyle = "#0b0f19";
+  ctx.fillRect(0, 0, 1200, 630);
+  const grad = ctx.createLinearGradient(0, 0, 1200, 630);
+  grad.addColorStop(0, "rgba(245,158,11,0.12)");
+  grad.addColorStop(1, "rgba(56,189,248,0.10)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  ctx.strokeStyle = "#243047";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(28, 28, 1144, 574);
+
+  ctx.fillStyle = "#f59e0b";
+  ctx.font = "700 20px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.fillText("F LABS QUANT  \u00B7  AI BACKTEST BS DETECTOR", 64, 84);
+
+  const sc = d.realismScore;
+  const scCol = sc >= 75 ? "#34d399" : (sc >= 50 ? "#f59e0b" : "#f87171");
+  ctx.fillStyle = scCol;
+  ctx.font = "800 120px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.fillText(String(sc), 64, 218);
+
+  ctx.fillStyle = "#e5ecff";
+  ctx.font = "700 34px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.fillText("Grade " + d.grade + " / 100 Realism Score", 280, 162);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "500 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  const vText = (d.verdict || "").slice(0, 66);
+  ctx.fillText(vText, 280, 206);
+
+  ctx.fillStyle = "#121826";
+  ctx.fillRect(64, 256, 1072, 218);
+  ctx.strokeStyle = "#243047";
+  ctx.strokeRect(64, 256, 1072, 218);
+
+  const matrix = d.frictionMatrix || [];
+  let vals = [lastInitCap];
+  matrix.forEach(r => (r.equityCurve || []).forEach(v => vals.push(v)));
+  const minV = Math.min(...vals), maxV = Math.max(...vals);
+  const padMin = Math.max(0, minV - Math.max(1, maxV - minV) * 0.1);
+  const denom = Math.max(1, (maxV + Math.max(1, maxV - minV) * 0.1) - padMin);
+  const cx0 = 96, cy0 = 282, cw = 820, ch = 166;
+  const xOf = (i, n) => cx0 + (n > 1 ? (i / (n - 1)) * cw : cw / 2);
+  const yOf = v => cy0 + ch - ((v - padMin) / denom) * ch;
+
+  ctx.setLineDash([6, 6]);
+  ctx.strokeStyle = "#475569";
+  ctx.beginPath();
+  ctx.moveTo(cx0, yOf(lastInitCap));
+  ctx.lineTo(cx0 + cw, yOf(lastInitCap));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  matrix.forEach((r, idx) => {{
+    const col = TIER_COLORS[idx % TIER_COLORS.length];
+    const arr = r.equityCurve || [];
+    if (!arr.length) return;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    arr.forEach((v, i) => {{
+      if (i === 0) ctx.moveTo(xOf(i, arr.length), yOf(v));
+      else ctx.lineTo(xOf(i, arr.length), yOf(v));
+    }});
+    ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.font = "700 18px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    ctx.fillText(r.roundTripCostPct.toFixed(2) + "%: $" + Math.round(r.finalEquity).toLocaleString(), 940, 314 + idx * 38);
+  }});
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "600 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.fillText(
+    "Trades: " + d.tradeCount + "   |   Win Rate: " + d.winRatePct + "%   |   PF: " + d.profitFactor + "   |   Max DD (0.25%): -" + d.maxDrawdownPct + "%   |   Red Flags: " + (d.redFlags ? d.redFlags.length : 0),
+    64, 520
+  );
+
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "600 20px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillText("eu-compliance-suite-api-w9d7.vercel.app/backtest-audit", 64, 568);
+  ctx.fillStyle = "#64748b";
+  ctx.font = "500 18px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText("Free Zero-Upload Stress-Test", 1136, 568);
+
+  const a = document.createElement("a");
+  a.href = cv.toDataURL("image/png");
+  a.download = "flabs-backtest-audit-scorecard.png";
+  a.click();
 }}
 
 function copyMd() {{

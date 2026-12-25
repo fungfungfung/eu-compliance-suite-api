@@ -63,6 +63,16 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("# Demo App", r["llmsTxt"])
         self.assertIn("https://demo.app/docs", r["llmsTxt"])
 
+    def test_server_json_v130(self) -> None:
+        import json
+
+        sj_path = Path(__file__).resolve().parent.parent / "server.json"
+        data = json.loads(sj_path.read_text(encoding="utf-8"))
+        self.assertEqual(data["version_detail"]["version"], "1.3.0")
+        self.assertTrue(data["remotes"][0]["url"].endswith("/mcp"))
+        self.assertEqual(WELL_KNOWN_MCP["version"], "1.3.0")
+        self.assertIn("11-tool", LLMS_TXT)
+
 
 if __name__ == "__main__":
     unittest.main()

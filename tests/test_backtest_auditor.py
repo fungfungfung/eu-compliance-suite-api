@@ -27,6 +27,19 @@ class TestBacktestAuditor(unittest.TestCase):
         self.assertTrue(matrix[0.50]["survivesFriction"])
         self.assertGreaterEqual(res["realismScore"], 85)
 
+    def test_equity_curve_and_page_assets(self) -> None:
+        from core.backtest_audit_page import BACKTEST_AUDIT_HTML
+
+        res = audit_backtest_csv(DEMO_DATASETS["churn_trap"]["csv"], initial_capital=6000.0)
+        for row in res["frictionMatrix"]:
+            curve = row.get("equityCurve", [])
+            self.assertGreaterEqual(len(curve), 2)
+            self.assertLessEqual(len(curve), 60)
+            self.assertEqual(curve[0], 6000.0)
+            self.assertEqual(curve[-1], row["finalEquity"])
+        self.assertIn("curveChart", BACKTEST_AUDIT_HTML)
+        self.assertIn("downloadShareCard", BACKTEST_AUDIT_HTML)
+
 
 if __name__ == "__main__":
     unittest.main()

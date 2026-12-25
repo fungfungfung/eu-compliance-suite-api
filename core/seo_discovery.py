@@ -73,7 +73,7 @@ SITEMAP_XML = (
 
 LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 
-> Free browser tools, an 8-tool Streamable HTTP MCP server, and pay-per-event Apify Store actors built by F Labs.
+> Free browser tools, an 11-tool Streamable HTTP MCP server, and pay-per-event Apify Store actors built by F Labs.
 
 ## Free Online Web Tools
 - [5-in-1 Site Audit Report]({BASE_URL}/site-audit): Combined Schema, AI Crawlers, Security Headers, WCAG & EU Compliance + Markdown export.
@@ -119,7 +119,7 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 
 WELL_KNOWN_MCP = {
     "name": "eu-2026-digital-compliance-mcp",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "F Labs read-only Streamable HTTP MCP server for EU AI Act Art. 50, EmpCo anti-greenwashing, JSON-LD schema, robots.txt AI crawler matrix, security headers, OpenAPI linting, and WCAG quick checks.",
     "endpoint": f"{BASE_URL}/mcp",
     "transport": "streamable-http",

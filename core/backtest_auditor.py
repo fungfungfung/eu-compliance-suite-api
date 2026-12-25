@@ -99,16 +99,27 @@ def parse_returns_csv(csv_text: str) -> list[float]:
     return returns
 
 
+def _downsample_curve(points: list[float], max_points: int = 60) -> list[float]:
+    if len(points) <= max_points:
+        return [round(p, 2) for p in points]
+    step = (len(points) - 1) / (max_points - 1)
+    sampled = [round(points[round(i * step)], 2) for i in range(max_points - 1)]
+    sampled.append(round(points[-1], 2))
+    return sampled
+
+
 def _simulate_curve(returns_pct: list[float], initial_capital: float, cost_pct: float, monthly_withdrawal: float) -> dict[str, Any]:
     equity = float(initial_capital)
     peak = equity
     max_dd = 0.0
     ruined = False
+    curve: list[float] = [round(equity, 2)]
     for idx, r in enumerate(returns_pct):
         net_r = (r - cost_pct) / 100.0
         equity *= max(0.0, 1.0 + net_r)
         if monthly_withdrawal > 0 and (idx + 1) % 4 == 0:
             equity = max(0.0, equity - monthly_withdrawal)
+        curve.append(round(equity, 2))
         if equity > peak:
             peak = equity
         if peak > 0:
@@ -125,6 +136,7 @@ def _simulate_curve(returns_pct: list[float], initial_capital: float, cost_pct: 
         "maxDrawdownPct": round(max_dd, 2),
         "ruinBreach": ruined,
         "survivesFriction": equity > initial_capital and not ruined,
+        "equityCurve": _downsample_curve(curve, max_points=60),
     }
 
 

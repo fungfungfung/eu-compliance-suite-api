@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
   "name": "io.github.fungfungfung/eu-compliance-suite-mcp",
-  "description": "Remote MCP server auditing websites for EU AI Act Article 50 (AI chatbots, deepfakes, C2PA, Privacy Policy Fallacy) and EU EmpCo / ECGT Anti-Greenwashing compliance (enforced Aug-Sept 2026).",
+  "description": "11-tool read-only Remote MCP server for EU AI Act Art. 50, EmpCo Anti-Greenwashing, 5-in-1 Site Audit, JSON-LD Schema, robots.txt AI Crawlers, Security Headers, OpenAPI, WCAG A11y, /llms.txt Generator, and AI Backtest Realism Auditor.",
   "repository": {
     "url": "https://github.com/fungfungfung/eu-compliance-suite-api",
     "source": "github"
   },
   "version_detail": {
-    "version": "1.1.0",
-    "release_date": "2026-12-13T10:30:00Z",
+    "version": "1.3.0",
+    "release_date": "2026-12-25T12:00:00Z",
     "is_latest": true
   },
   "remotes": [

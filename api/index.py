@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from typing import Any
+import json
+from pathlib import Path
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
@@ -746,9 +748,18 @@ async def llms_txt_route() -> str:
     return LLMS_TXT
 
 
+_SERVER_JSON_PATH = Path(__file__).resolve().parent.parent / "server.json"
+_SERVER_JSON_DATA: dict[str, Any] = json.loads(_SERVER_JSON_PATH.read_text(encoding="utf-8"))
+
+
 @app.get("/.well-known/mcp.json", include_in_schema=False)
 async def well_known_mcp_route() -> dict[str, Any]:
     return WELL_KNOWN_MCP
+
+
+@app.get("/server.json", include_in_schema=False)
+async def server_json_route() -> JSONResponse:
+    return JSONResponse(_SERVER_JSON_DATA)
 
 
 @app.get("/mcp")
