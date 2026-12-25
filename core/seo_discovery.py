@@ -27,6 +27,7 @@ PUBLIC_PATHS = [
     "/hash-lab",
     "/md-table",
     "/chat-to-md",
+    "/mcp-config",
     "/withdraw-sim",
     "/backtest-audit",
     "/eu-ai-act-checker",
@@ -99,6 +100,7 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 - [SHA-256 / UUID / Password Lab]({BASE_URL}/hash-lab): Web Crypto local hash, batch UUID v4 & password generator.
 - [CSV to Markdown Table]({BASE_URL}/md-table): Convert CSV/TSV/Excel to aligned Markdown tables.
 - [AI Chat to Obsidian MD]({BASE_URL}/chat-to-md): Convert ChatGPT/Claude/Gemini chats to Obsidian YAML Markdown locally.
+- [MCP Server Config Generator]({BASE_URL}/mcp-config): One-click JSON & CLI configs for Cursor, Claude Desktop, VS Code, Windsurf & Claude Code.
 - [LedgerMint Local Pro Demo]({BASE_URL}/ledgermint?demo=1): Offline CSV reconciliation & tax-prep tool.
 - [WithdrawSim Stress-Tester]({BASE_URL}/withdraw-sim): Small-account withdrawal stress-tester & P4 research preview.
 - [AI Backtest BS Detector]({BASE_URL}/backtest-audit): Detect look-ahead bias, slippage collapse & drawdown ruin risk in trade return CSVs.

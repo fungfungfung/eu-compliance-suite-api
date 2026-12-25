@@ -85,6 +85,15 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("downloadSiteAuditCard", SITE_AUDIT_HTML)
         self.assertIn("flabs-site-audit-scorecard.png", SITE_AUDIT_HTML)
 
+    def test_mcp_config_route_and_discovery(self) -> None:
+        from core.mcp_config_page import MCP_CONFIG_HTML
+
+        self.assertIn("/mcp-config", PUBLIC_PATHS)
+        self.assertIn("/mcp-config", SITEMAP_XML)
+        self.assertIn("/mcp-config", LLMS_TXT)
+        self.assertIn("claude_desktop_config.json", MCP_CONFIG_HTML)
+        self.assertIn("eu-compliance-suite-api-w9d7.vercel.app/mcp", MCP_CONFIG_HTML)
+
 
 if __name__ == "__main__":
     unittest.main()
