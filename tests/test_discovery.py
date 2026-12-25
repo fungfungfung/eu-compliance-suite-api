@@ -102,6 +102,15 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("/ai-pricing", LLMS_TXT)
         self.assertIn("downloadPricingCard", AI_PRICING_HTML)
 
+    def test_prompt_shield_route(self) -> None:
+        from core.prompt_shield_page import PROMPT_SHIELD_HTML
+
+        self.assertIn("/prompt-shield", PUBLIC_PATHS)
+        self.assertIn("/prompt-shield", SITEMAP_XML)
+        self.assertIn("/prompt-shield", LLMS_TXT)
+        self.assertIn("REDACTED_", PROMPT_SHIELD_HTML)
+        self.assertIn("SECRET", PROMPT_SHIELD_HTML)
+
 
 if __name__ == "__main__":
     unittest.main()

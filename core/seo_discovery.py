@@ -29,6 +29,7 @@ PUBLIC_PATHS = [
     "/chat-to-md",
     "/mcp-config",
     "/ai-pricing",
+    "/prompt-shield",
     "/withdraw-sim",
     "/backtest-audit",
     "/eu-ai-act-checker",
@@ -103,6 +104,7 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 - [AI Chat to Obsidian MD]({BASE_URL}/chat-to-md): Convert ChatGPT/Claude/Gemini chats to Obsidian YAML Markdown locally.
 - [MCP Server Config Generator]({BASE_URL}/mcp-config): One-click JSON & CLI configs for Cursor, Claude Desktop, VS Code, Windsurf & Claude Code.
 - [LLM API Cost Comparator]({BASE_URL}/ai-pricing): Editable monthly token cost calculator with prompt-cache savings & PNG comparison card.
+- [PromptShield PII & Secret Redactor]({BASE_URL}/prompt-shield): Zero-upload browser-local redactor for emails, phones, HKID/SSN, API keys, JWTs, cards & IPs.
 - [LedgerMint Local Pro Demo]({BASE_URL}/ledgermint?demo=1): Offline CSV reconciliation & tax-prep tool.
 - [WithdrawSim Stress-Tester]({BASE_URL}/withdraw-sim): Small-account withdrawal stress-tester & P4 research preview.
 - [AI Backtest BS Detector]({BASE_URL}/backtest-audit): Detect look-ahead bias, slippage collapse & drawdown ruin risk in trade return CSVs.
