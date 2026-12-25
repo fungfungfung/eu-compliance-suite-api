@@ -25,6 +25,7 @@ from .openapi_auditor import audit_openapi_url
 from .a11y_auditor import audit_a11y_url
 from .site_audit_engine import run_site_audit_5in1
 from .llms_generator import generate_llms_txt
+from .backtest_auditor import audit_backtest_csv
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-03-26", "2024-11-05")
 SERVER_INFO = {
@@ -230,6 +231,24 @@ MCP_TOOLS: list[dict[str, Any]] = [
             "required": ["url"],
         },
     },
+    {
+        "name": "audit_backtest_realism",
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
+        "description": (
+            "Audit a trading strategy backtest CSV of percentage trade returns for look-ahead/overfitting "
+            "signatures, slippage/fee friction collapse (0% to 0.50% RT), small-sample bias, lucky outlier "
+            "dependency, and drawdown ruin risk. Educational stress-test only."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "csv_text": {"type": "string", "description": "CSV or newline-separated trade return percentages (e.g., return_pct column)."},
+                "initial_capital": {"type": "number", "description": "Starting equity in USD (default 6000).", "default": 6000},
+                "monthly_withdrawal": {"type": "number", "description": "Optional withdrawal every 4 trades (default 0).", "default": 0},
+            },
+            "required": ["csv_text"],
+        },
+    },
 ]
 
 # Simple in-memory per-IP sliding window rate limiter for free MCP traffic
@@ -323,12 +342,27 @@ async def handle_mcp_request(
             "audit_wcag_a11y",
             "audit_website_full_report",
             "generate_llms_txt",
+            "audit_backtest_realism",
         )
         if tool_name not in valid_tools:
             return _jsonrpc_error(req_id, -32602, f"Unknown tool: {tool_name}")
 
         if not isinstance(arguments, dict):
             return _jsonrpc_error(req_id, -32602, "Tool arguments must be an object.")
+
+        if tool_name == "audit_backtest_realism":
+            csv_text = arguments.get("csv_text")
+            if not isinstance(csv_text, str) or not csv_text.strip():
+                return _jsonrpc_ok(req_id, {"isError": True, "content": [{"type": "text", "text": "Error: Provide 'csv_text'."}]})
+            try:
+                report = audit_backtest_csv(
+                    csv_text,
+                    initial_capital=float(arguments.get("initial_capital") or 6000.0),
+                    monthly_withdrawal=float(arguments.get("monthly_withdrawal") or 0.0),
+                )
+                return _jsonrpc_ok(req_id, {"content": [{"type": "text", "text": json.dumps(report, ensure_ascii=False, indent=2)}], "structuredContent": report, "isError": False})
+            except Exception as exc:
+                return _jsonrpc_ok(req_id, {"isError": True, "content": [{"type": "text", "text": f"Backtest audit failed: {exc}"}]})
 
         if tool_name in ("audit_jsonld_schema", "audit_robots_sitemap", "audit_security_headers", "audit_openapi_spec", "audit_wcag_a11y", "audit_website_full_report", "generate_llms_txt"):
             target_url = arguments.get("url")

@@ -27,6 +27,7 @@ PUBLIC_PATHS = [
     "/hash-lab",
     "/md-table",
     "/withdraw-sim",
+    "/backtest-audit",
     "/polyquant",
     "/ledgermint",
     "/helper-toolkit",
@@ -96,12 +97,13 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 - [CSV to Markdown Table]({BASE_URL}/md-table): Convert CSV/TSV/Excel to aligned Markdown tables.
 - [LedgerMint Local Pro Demo]({BASE_URL}/ledgermint?demo=1): Offline CSV reconciliation & tax-prep tool.
 - [WithdrawSim Stress-Tester]({BASE_URL}/withdraw-sim): Small-account withdrawal stress-tester & P4 research preview.
+- [AI Backtest BS Detector]({BASE_URL}/backtest-audit): Detect look-ahead bias, slippage collapse & drawdown ruin risk in trade return CSVs.
 - [PolyEdge Lab]({BASE_URL}/polyquant): Binomial / barrier pricing & friction simulator.
 
-## Remote MCP Server (8 Read-Only Tools)
+## Remote MCP Server (11 Read-Only Tools)
 - Endpoint: {BASE_URL}/mcp
 - Discovery: {BASE_URL}/.well-known/mcp.json
-- Tools: audit_eu_ai_act, audit_eu_greenwashing, audit_eu_compliance_full, audit_jsonld_schema, audit_robots_sitemap, audit_security_headers, audit_openapi_spec, audit_wcag_a11y
+- Tools: audit_eu_ai_act, audit_eu_greenwashing, audit_eu_compliance_full, audit_jsonld_schema, audit_robots_sitemap, audit_security_headers, audit_openapi_spec, audit_wcag_a11y, audit_website_full_report, generate_llms_txt, audit_backtest_realism
 
 ## Public Apify Store Actors (Pay-Per-Event)
 - [EU AI Act Article 50 Auditor](https://apify.com/deft_pumice/eu-ai-act-article50-auditor) ($0.02/URL)
@@ -121,6 +123,7 @@ WELL_KNOWN_MCP = {
     "tools": [
         "audit_website_full_report",
         "generate_llms_txt",
+        "audit_backtest_realism",
         "audit_eu_ai_act",
         "audit_eu_greenwashing",
         "audit_eu_compliance_full",

@@ -47,6 +47,7 @@ class TestMcpHandler(unittest.TestCase):
                 "audit_wcag_a11y",
                 "audit_website_full_report",
                 "generate_llms_txt",
+                "audit_backtest_realism",
             ],
         )
 

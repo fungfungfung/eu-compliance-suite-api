@@ -23,7 +23,7 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertEqual(sp["urlCount"], len(PUBLIC_PATHS))
         ET.fromstring(SITEMAP_XML)
         self.assertIn("/mcp", LLMS_TXT)
-        self.assertEqual(len(WELL_KNOWN_MCP["tools"]), 10)
+        self.assertEqual(len(WELL_KNOWN_MCP["tools"]), 11)
 
     def test_homepage_scores_100_on_own_schema_validator(self) -> None:
         src = (Path(__file__).resolve().parent.parent / "api" / "index.py").read_text(encoding="utf-8")

@@ -18,6 +18,8 @@ from core.contrast_lab_page import CONTRAST_LAB_HTML
 from core.jwt_decode_page import JWT_DECODE_HTML
 from core.llms_generator import generate_llms_txt
 from core.llms_gen_page import LLMS_GEN_HTML
+from core.backtest_auditor import audit_backtest_csv
+from core.backtest_audit_page import BACKTEST_AUDIT_HTML
 from core.hash_lab_page import HASH_LAB_HTML
 from core.md_table_page import MD_TABLE_HTML
 from core.seo_discovery import LLMS_TXT, ROBOTS_TXT, SITEMAP_XML, WELL_KNOWN_MCP
@@ -233,10 +235,10 @@ async def landing_page() -> str:
     <pre>Streamable HTTP MCP Endpoint:
 https://eu-compliance-suite-api-w9d7.vercel.app/mcp
 
-Tools: audit_website_full_report · generate_llms_txt · audit_eu_ai_act
-       audit_eu_greenwashing · audit_eu_compliance_full · audit_jsonld_schema
-       audit_robots_sitemap · audit_security_headers · audit_openapi_spec
-       audit_wcag_a11y</pre>
+Tools: audit_website_full_report · generate_llms_txt · audit_backtest_realism
+       audit_eu_ai_act · audit_eu_greenwashing · audit_eu_compliance_full
+       audit_jsonld_schema · audit_robots_sitemap · audit_security_headers
+       audit_openapi_spec · audit_wcag_a11y</pre>
     <h3>Combined Single-Pass REST API</h3>
     <pre>POST /v1/audit/full
 Content-Type: application/json
@@ -270,6 +272,7 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/hash-lab">SHA-256 / UUID / Password</a>
       <a class="btn btn-secondary" href="/md-table">CSV to Markdown Table</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
+      <a class="btn btn-secondary" href="/backtest-audit">AI Backtest BS Detector</a>
       <a class="btn btn-secondary" href="/polyquant">PolyEdge Lab</a>
       <a class="btn btn-secondary" href="/ledgermint?demo=1">LedgerMint Local Pro</a>
       <a class="btn btn-secondary" href="/helper-toolkit">Helper AI Toolkit</a>
@@ -548,6 +551,40 @@ async def free_llms_gen_endpoint(request: Request, payload: AuditRequest) -> dic
 @app.get("/hash-lab/", response_class=HTMLResponse, include_in_schema=False)
 async def hash_lab_page() -> str:
     return HASH_LAB_HTML
+
+
+class BacktestAuditRequest(BaseModel):
+    csv_text: str = Field(..., description="CSV or newline-separated percentage trade returns.")
+    initial_capital: float = Field(default=6000.0, ge=100.0)
+    monthly_withdrawal: float = Field(default=0.0, ge=0.0)
+
+
+@app.get("/backtest-audit", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/backtest-audit/", response_class=HTMLResponse, include_in_schema=False)
+async def backtest_audit_page() -> str:
+    return BACKTEST_AUDIT_HTML
+
+
+@app.post("/v1/free/backtest-audit")
+async def free_backtest_audit_endpoint(request: Request, payload: BacktestAuditRequest) -> dict[str, Any]:
+    """Free rate-limited AI Backtest Realism & Friction Stress-Tester."""
+    client_ip = (
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or (request.client.host if request.client else "unknown")
+    )
+    if not check_mcp_rate_limit(client_ip):
+        raise HTTPException(
+            status_code=429,
+            detail="Free hourly limit reached (30 req/hr). Get offline WithdrawSim Pro ($19): https://nelsonite756.gumroad.com/l/ckhuakb",
+        )
+    try:
+        return audit_backtest_csv(
+            payload.csv_text,
+            initial_capital=payload.initial_capital,
+            monthly_withdrawal=payload.monthly_withdrawal,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.get("/md-table", response_class=HTMLResponse, include_in_schema=False)
