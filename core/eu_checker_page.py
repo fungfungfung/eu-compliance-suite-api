@@ -61,7 +61,10 @@ EU_CHECKER_HTML = """<!doctype html>
             <div id="gradeText" style="font-size:18px;font-weight:700;"></div>
             <div id="riskText" style="color:var(--mut);font-size:14px;"></div>
           </div>
-          <button class="btn-sec" style="margin-left:auto;" onclick="copyMd()">Copy Markdown Report</button>
+          <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-ok" onclick="downloadEuShareCard()">Download Share Card (PNG)</button>
+            <button class="btn-sec" onclick="copyMd()">Copy Markdown Report</button>
+          </div>
         </div>
       </div>
 
@@ -97,6 +100,8 @@ EU_CHECKER_HTML = """<!doctype html>
 
 <script>
 let lastMd = "";
+let lastAuditData = null;
+let lastTargetLabel = "Sample HTML";
 
 function loadRisky() {
   document.getElementById("urlInput").value = "";
@@ -140,8 +145,100 @@ async function runAudit() {
       flags.forEach(fl => { const div = document.createElement("div"); div.className = "flag"; div.textContent = fl; fb.appendChild(div); });
     }
     lastMd = `# EU 2026 Compliance Pre-Screen\\n- Score: ${sc}/100 (Grade ${d.overall_grade})\\n- Risk: ${d.overall_risk_level}\\n- Flags: ${flags.join("; ") || "None"}\\n- Bulk scan: https://apify.com/deft_pumice/eu-ai-act-article50-auditor`;
+    lastAuditData = d;
+    lastTargetLabel = url || "Inline HTML Sample";
     document.getElementById("result").style.display = "block";
   } catch (e) { err.textContent = "Error: " + e.message; }
+}
+
+function downloadEuShareCard() {
+  if (!lastAuditData) return;
+  const d = lastAuditData;
+  const ai = d.ai_act_article50 || {};
+  const em = d.empco_anti_greenwashing || {};
+  const flags = d.critical_flags || [];
+  const cv = document.createElement("canvas");
+  cv.width = 1200;
+  cv.height = 630;
+  const ctx = cv.getContext("2d");
+
+  ctx.fillStyle = "#0b0f19";
+  ctx.fillRect(0, 0, 1200, 630);
+  const grad = ctx.createLinearGradient(0, 0, 1200, 630);
+  grad.addColorStop(0, "rgba(250,204,21,0.12)");
+  grad.addColorStop(1, "rgba(56,189,248,0.10)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1200, 630);
+  ctx.strokeStyle = "#243047";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(28, 28, 1144, 574);
+
+  ctx.fillStyle = "#facc15";
+  ctx.font = "700 20px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.fillText("F LABS  \u00B7  EU 2026 COMPLIANCE PRE-SCREEN", 64, 84);
+
+  const sc = d.overall_compliance_score;
+  const scCol = sc >= 75 ? "#34d399" : (sc >= 55 ? "#facc15" : "#f87171");
+  ctx.fillStyle = scCol;
+  ctx.font = "800 120px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.fillText(String(sc), 64, 224);
+
+  ctx.fillStyle = "#e5ecff";
+  ctx.font = "700 36px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.fillText("Grade " + d.overall_grade + " / 100  \u00B7  Risk: " + String(d.overall_risk_level).toUpperCase(), 290, 166);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "500 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.fillText("Target: " + String(lastTargetLabel).slice(0, 56), 290, 210);
+
+  // Side-by-side boxes
+  const drawBox = (x, title, score, line1, line2, accent) => {
+    ctx.fillStyle = "#121826";
+    ctx.fillRect(x, 272, 520, 200);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, 272, 520, 200);
+    ctx.fillStyle = accent;
+    ctx.font = "700 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    ctx.fillText(title, x + 28, 316);
+    ctx.fillStyle = "#e5ecff";
+    ctx.font = "800 54px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    ctx.fillText(String(score) + "/100", x + 28, 382);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "500 20px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    ctx.fillText(line1, x + 28, 422);
+    ctx.fillText(line2, x + 28, 452);
+  };
+
+  drawBox(
+    64, "EU AI Act Article 50", ai.compliance_score ?? "--",
+    "Findings: " + (ai.findings_count ?? 0) + "  |  Disclosure: " + (ai.upfront_chatbot_disclosure_found ? "Yes" : "No"),
+    "Chatbots: " + (((ai.ai_chatbots_detected || []).join(", ")) || "None").slice(0, 34),
+    "#38bdf8"
+  );
+  drawBox(
+    616, "EU EmpCo Anti-Greenwashing", em.compliance_score ?? "--",
+    "Findings: " + (em.findings_count ?? 0) + "  |  Offset Risk: " + (em.offset_neutrality_risk ? "YES" : "No"),
+    "Claims: " + (((em.generic_green_claims_found || []).join(", ")) || "None").slice(0, 36),
+    "#34d399"
+  );
+
+  ctx.fillStyle = "#f87171";
+  ctx.font = "700 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.fillText("Critical Flags Detected: " + flags.length + "   |   Actionable Issues: " + (d.total_actionable_issues ?? 0), 64, 522);
+
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "600 20px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillText("eu-compliance-suite-api-w9d7.vercel.app/eu-ai-act-checker", 64, 568);
+  ctx.fillStyle = "#64748b";
+  ctx.font = "500 18px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText("Technical Pre-Screen (Not Legal Advice)", 1136, 568);
+
+  const a = document.createElement("a");
+  a.href = cv.toDataURL("image/png");
+  a.download = "flabs-eu-compliance-scorecard.png";
+  a.click();
 }
 
 function copyMd() {

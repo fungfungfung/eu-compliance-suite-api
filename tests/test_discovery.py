@@ -73,6 +73,12 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertEqual(WELL_KNOWN_MCP["version"], "1.3.0")
         self.assertIn("11-tool", LLMS_TXT)
 
+    def test_eu_checker_share_card(self) -> None:
+        from core.eu_checker_page import EU_CHECKER_HTML
+
+        self.assertIn("downloadEuShareCard", EU_CHECKER_HTML)
+        self.assertIn("flabs-eu-compliance-scorecard.png", EU_CHECKER_HTML)
+
 
 if __name__ == "__main__":
     unittest.main()
