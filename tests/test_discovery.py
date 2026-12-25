@@ -110,6 +110,11 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("/prompt-shield", LLMS_TXT)
         self.assertIn("REDACTED_", PROMPT_SHIELD_HTML)
         self.assertIn("SECRET", PROMPT_SHIELD_HTML)
+        m = re.search(r'\["cId",\s*"ID",\s*/(.+?)/g\]', PROMPT_SHIELD_HTML)
+        self.assertIsNotNone(m)
+        id_rx = re.compile(m.group(1))
+        self.assertIsNotNone(id_rx.search("ID: A123456(7) ok"))
+        self.assertIsNotNone(id_rx.search("SSN: 123-45-6789."))
 
     def test_robots_gen_route(self) -> None:
         from core.robots_gen_page import ROBOTS_GEN_HTML
@@ -117,9 +122,18 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("/robots-gen", PUBLIC_PATHS)
         self.assertIn("/robots-gen", SITEMAP_XML)
         self.assertIn("/robots-gen", LLMS_TXT)
-        self.assertEqual(len(PUBLIC_PATHS), 34)
+        self.assertEqual(len(PUBLIC_PATHS), 35)
         self.assertIn("OAI-SearchBot", ROBOTS_GEN_HTML)
         self.assertIn("Google-Extended", ROBOTS_GEN_HTML)
+
+    def test_position_size_route(self) -> None:
+        from core.position_size_page import POSITION_SIZE_HTML
+
+        self.assertIn("/position-size", PUBLIC_PATHS)
+        self.assertIn("/position-size", SITEMAP_XML)
+        self.assertIn("/position-size", LLMS_TXT)
+        self.assertIn("downloadPositionCard", POSITION_SIZE_HTML)
+        self.assertIn("ckhuakb", POSITION_SIZE_HTML)
 
 
 if __name__ == "__main__":

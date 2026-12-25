@@ -28,6 +28,7 @@ from core.mcp_config_page import MCP_CONFIG_HTML
 from core.ai_pricing_page import AI_PRICING_HTML
 from core.prompt_shield_page import PROMPT_SHIELD_HTML
 from core.robots_gen_page import ROBOTS_GEN_HTML
+from core.position_size_page import POSITION_SIZE_HTML
 from core.hash_lab_page import HASH_LAB_HTML
 from core.md_table_page import MD_TABLE_HTML
 from core.seo_discovery import LLMS_TXT, ROBOTS_TXT, SITEMAP_XML, WELL_KNOWN_MCP
@@ -284,6 +285,7 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/ai-pricing">LLM Cost Comparator</a>
       <a class="btn btn-secondary" href="/prompt-shield">PromptShield Redactor</a>
       <a class="btn btn-secondary" href="/robots-gen">AI robots.txt Generator</a>
+      <a class="btn btn-secondary" href="/position-size">ATR Position Sizer</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
       <a class="btn btn-secondary" href="/backtest-audit">AI Backtest BS Detector</a>
       <a class="btn btn-secondary" href="/eu-ai-act-checker">EU AI Act &amp; EmpCo Checker</a>
@@ -675,6 +677,12 @@ async def prompt_shield_page() -> str:
 @app.get("/robots-gen/", response_class=HTMLResponse, include_in_schema=False)
 async def robots_gen_page() -> str:
     return ROBOTS_GEN_HTML
+
+
+@app.get("/position-size", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/position-size/", response_class=HTMLResponse, include_in_schema=False)
+async def position_size_page() -> str:
+    return POSITION_SIZE_HTML
 
 
 @app.post("/v1/free/pricing-diff")
