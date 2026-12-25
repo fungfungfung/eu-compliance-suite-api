@@ -79,6 +79,12 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("downloadEuShareCard", EU_CHECKER_HTML)
         self.assertIn("flabs-eu-compliance-scorecard.png", EU_CHECKER_HTML)
 
+    def test_site_audit_share_card(self) -> None:
+        from core.site_audit_page import SITE_AUDIT_HTML
+
+        self.assertIn("downloadSiteAuditCard", SITE_AUDIT_HTML)
+        self.assertIn("flabs-site-audit-scorecard.png", SITE_AUDIT_HTML)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -51,7 +51,7 @@ pre{background:#061024;border:1px solid var(--line);border-radius:10px;padding:1
   </div>
   <div class="cta">
     <div style="font-size:13px;color:#e2e8f0;flex:1;min-width:240px;">
-      <strong>Agency auditing 50–5,000 client domains?</strong> Automate via our <strong>5 public Apify Store Actors</strong> ($0.01–$0.02/site) or plug in our free <strong>9-tool MCP server</strong>!
+      <strong>Agency auditing 50–5,000 client domains?</strong> Automate via our <strong>5 public Apify Store Actors</strong> ($0.01–$0.02/site) or plug in our free <strong>11-tool MCP server</strong>!
     </div>
     <a href="https://apify.com/deft_pumice" target="_blank" rel="noopener">Batch-Automate on Apify →</a>
   </div>
@@ -61,9 +61,37 @@ pre{background:#061024;border:1px solid var(--line);border-radius:10px;padding:1
 </div>
 <script>
 let lastMd='';
+let lastSiteData=null;
 function pick(u){document.getElementById('url-in').value=u;run();}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function dlMd(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lastMd],{type:'text/markdown'}));a.download='site-audit-report.md';a.click();}
+function downloadSiteAuditCard(){
+  if(!lastSiteData)return;
+  const d=lastSiteData,dm=d.dimensions||{};
+  const cv=document.createElement('canvas');cv.width=1200;cv.height=630;const ctx=cv.getContext('2d');
+  ctx.fillStyle='#0b1120';ctx.fillRect(0,0,1200,630);
+  const g=ctx.createLinearGradient(0,0,1200,630);g.addColorStop(0,'rgba(245,158,11,0.12)');g.addColorStop(1,'rgba(56,189,248,0.10)');ctx.fillStyle=g;ctx.fillRect(0,0,1200,630);
+  ctx.strokeStyle='#334155';ctx.lineWidth=2;ctx.strokeRect(28,28,1144,574);
+  ctx.fillStyle='#fcd34d';ctx.font='700 20px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.fillText('F LABS  \u00B7  5-IN-1 WEBSITE HEALTH & AI AUDIT',64,82);
+  const sc=d.overallScore;const col=sc>=85?'#34d399':(sc>=70?'#7dd3fc':(sc>=55?'#fcd34d':'#fb7185'));
+  ctx.fillStyle=col;ctx.font='800 120px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.fillText(String(sc),64,220);
+  ctx.fillStyle='#f8fafc';ctx.font='700 36px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.fillText('Overall Grade '+d.overallGrade+' / 100',290,164);
+  ctx.fillStyle='#94a3b8';ctx.font='500 22px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.fillText('Target: '+String(d.url||document.getElementById('url-in').value).slice(0,56),290,208);
+  const pills=[['Schema / OG',dm.schema],['AI Crawlers',dm.robots],['Sec Headers',dm.headers],['WCAG A11y',dm.a11y],['EU AI / EmpCo',dm.euCompliance]];
+  pills.forEach(([lbl,v],i)=>{
+    const x=64+i*216,w=198,y=282,h=178;const s=v?v.score:'--',gr=v?v.grade:'-';
+    const pc=gr==='A'?'#34d399':(gr==='B'?'#7dd3fc':(gr==='C'?'#fcd34d':'#fb7185'));
+    ctx.fillStyle='#131f37';ctx.fillRect(x,y,w,h);ctx.strokeStyle=pc;ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle='#94a3b8';ctx.font='700 16px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='center';ctx.fillText(lbl,x+w/2,y+44);
+    ctx.fillStyle=pc;ctx.font='800 54px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.fillText(String(s),x+w/2,y+112);
+    ctx.fillStyle='#e2e8f0';ctx.font='700 18px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.fillText('Grade '+gr,x+w/2,y+150);
+  });
+  ctx.textAlign='left';ctx.fillStyle='#cbd5e1';ctx.font='600 22px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
+  ctx.fillText('Priority Fixes Found: '+((d.topIssues||[]).length)+'   |   Checks: JSON-LD \u00B7 AI Bots \u00B7 Headers \u00B7 WCAG \u00B7 EU 2026',64,518);
+  ctx.fillStyle='#38bdf8';ctx.font='600 20px ui-monospace,SFMono-Regular,Menlo,monospace';ctx.fillText('eu-compliance-suite-api-w9d7.vercel.app/site-audit',64,568);
+  ctx.fillStyle='#64748b';ctx.font='500 18px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';ctx.textAlign='right';ctx.fillText('Free 5-in-1 Audit Report',1136,568);
+  const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='flabs-site-audit-scorecard.png';a.click();
+}
 async function run(){
   const u=document.getElementById('url-in').value.trim();if(!u)return;
   const st=document.getElementById('status'),out=document.getElementById('out'),btn=document.getElementById('go-btn');
@@ -72,6 +100,7 @@ async function run(){
     const r=await fetch('/v1/free/site-audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||'Failed');
     lastMd=d.markdownReport||'';
+    lastSiteData=d;
     const dm=d.dimensions||{};
     const items=[['Schema/OG',dm.schema],['AI Crawlers',dm.robots],['Sec Headers',dm.headers],['WCAG A11y',dm.a11y],['EU AI/EmpCo',dm.euCompliance]];
     const cards=items.map(([k,v])=>`<div class="dim"><div class="lbl">${k}</div><div class="val g${esc(v.grade)}">${v.score}</div><div style="font-size:12px;font-weight:800;">Grade ${esc(v.grade)}</div></div>`).join('');
@@ -79,7 +108,7 @@ async function run(){
     out.innerHTML=`<div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div style="font-size:26px;font-weight:900;">Overall: <span class="g${esc(d.overallGrade)}">${d.overallScore}/100 (Grade ${esc(d.overallGrade)})</span></div>
-        <div style="display:flex;gap:8px;"><button class="btn2" onclick="navigator.clipboard&&navigator.clipboard.writeText(lastMd)">Copy Markdown</button><button class="btn2" onclick="dlMd()">Download .md</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" style="padding:7px 12px;font-size:12px;" onclick="downloadSiteAuditCard()">Download Share Card (PNG)</button><button class="btn2" onclick="navigator.clipboard&&navigator.clipboard.writeText(lastMd)">Copy Markdown</button><button class="btn2" onclick="dlMd()">Download .md</button></div>
       </div>
       <div class="grid">${cards}</div>
       <h3 style="font-size:14px;margin:10px 0 6px;">Top Priority Fixes</h3>
