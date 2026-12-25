@@ -94,6 +94,14 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("claude_desktop_config.json", MCP_CONFIG_HTML)
         self.assertIn("eu-compliance-suite-api-w9d7.vercel.app/mcp", MCP_CONFIG_HTML)
 
+    def test_ai_pricing_route_and_card(self) -> None:
+        from core.ai_pricing_page import AI_PRICING_HTML
+
+        self.assertIn("/ai-pricing", PUBLIC_PATHS)
+        self.assertIn("/ai-pricing", SITEMAP_XML)
+        self.assertIn("/ai-pricing", LLMS_TXT)
+        self.assertIn("downloadPricingCard", AI_PRICING_HTML)
+
 
 if __name__ == "__main__":
     unittest.main()

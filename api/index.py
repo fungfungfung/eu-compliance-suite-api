@@ -25,6 +25,7 @@ from core.backtest_audit_page import BACKTEST_AUDIT_HTML
 from core.eu_checker_page import EU_CHECKER_HTML
 from core.chat_to_md_page import CHAT_TO_MD_HTML
 from core.mcp_config_page import MCP_CONFIG_HTML
+from core.ai_pricing_page import AI_PRICING_HTML
 from core.hash_lab_page import HASH_LAB_HTML
 from core.md_table_page import MD_TABLE_HTML
 from core.seo_discovery import LLMS_TXT, ROBOTS_TXT, SITEMAP_XML, WELL_KNOWN_MCP
@@ -278,6 +279,7 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/md-table">CSV to Markdown Table</a>
       <a class="btn btn-secondary" href="/chat-to-md">AI Chat to Obsidian MD</a>
       <a class="btn btn-secondary" href="/mcp-config">MCP Config Generator</a>
+      <a class="btn btn-secondary" href="/ai-pricing">LLM Cost Comparator</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
       <a class="btn btn-secondary" href="/backtest-audit">AI Backtest BS Detector</a>
       <a class="btn btn-secondary" href="/eu-ai-act-checker">EU AI Act &amp; EmpCo Checker</a>
@@ -651,6 +653,12 @@ async def chat_to_md_page() -> str:
 @app.get("/mcp-config/", response_class=HTMLResponse, include_in_schema=False)
 async def mcp_config_page() -> str:
     return MCP_CONFIG_HTML
+
+
+@app.get("/ai-pricing", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/ai-pricing/", response_class=HTMLResponse, include_in_schema=False)
+async def ai_pricing_page() -> str:
+    return AI_PRICING_HTML
 
 
 @app.post("/v1/free/pricing-diff")
