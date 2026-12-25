@@ -111,6 +111,16 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("REDACTED_", PROMPT_SHIELD_HTML)
         self.assertIn("SECRET", PROMPT_SHIELD_HTML)
 
+    def test_robots_gen_route(self) -> None:
+        from core.robots_gen_page import ROBOTS_GEN_HTML
+
+        self.assertIn("/robots-gen", PUBLIC_PATHS)
+        self.assertIn("/robots-gen", SITEMAP_XML)
+        self.assertIn("/robots-gen", LLMS_TXT)
+        self.assertEqual(len(PUBLIC_PATHS), 34)
+        self.assertIn("OAI-SearchBot", ROBOTS_GEN_HTML)
+        self.assertIn("Google-Extended", ROBOTS_GEN_HTML)
+
 
 if __name__ == "__main__":
     unittest.main()
