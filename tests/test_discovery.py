@@ -122,7 +122,7 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("/robots-gen", PUBLIC_PATHS)
         self.assertIn("/robots-gen", SITEMAP_XML)
         self.assertIn("/robots-gen", LLMS_TXT)
-        self.assertEqual(len(PUBLIC_PATHS), 36)
+        self.assertEqual(len(PUBLIC_PATHS), 37)
         self.assertIn("OAI-SearchBot", ROBOTS_GEN_HTML)
         self.assertIn("Google-Extended", ROBOTS_GEN_HTML)
 
@@ -147,7 +147,22 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertNotIn("siamese_0", CAT_POMODORO_HTML)
         self.assertNotIn("yellow_white_0", CAT_POMODORO_HTML)
         src = (Path(__file__).resolve().parent.parent / "api" / "index.py").read_text(encoding="utf-8")
-        self.assertIn('startswith("/cat-pomodoro")', src)
+        self.assertIn('startswith(("/cat-pomodoro", "/cat-habit"))', src)
+
+    def test_cat_habit_route_and_no_paid_cats(self) -> None:
+        from core.cat_habit_page import CAT_HABIT_HTML
+
+        self.assertIn("/cat-habit", PUBLIC_PATHS)
+        self.assertIn("/cat-habit", SITEMAP_XML)
+        self.assertIn("/cat-habit", LLMS_TXT)
+        self.assertIn("downloadHabitCard", CAT_HABIT_HTML)
+        self.assertIn("mgpoxm", CAT_HABIT_HTML)
+        self.assertIn("embed=1", CAT_HABIT_HTML)
+        self.assertNotIn("calico_0", CAT_HABIT_HTML)
+        self.assertNotIn("siamese_0", CAT_HABIT_HTML)
+        self.assertNotIn("yellow_white_0", CAT_HABIT_HTML)
+        src = (Path(__file__).resolve().parent.parent / "api" / "index.py").read_text(encoding="utf-8")
+        self.assertIn('"/cat-habit"', src)
 
 
 if __name__ == "__main__":
