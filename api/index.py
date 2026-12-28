@@ -29,6 +29,7 @@ from core.ai_pricing_page import AI_PRICING_HTML
 from core.prompt_shield_page import PROMPT_SHIELD_HTML
 from core.robots_gen_page import ROBOTS_GEN_HTML
 from core.position_size_page import POSITION_SIZE_HTML
+from core.cat_pomodoro_page import CAT_POMODORO_HTML
 from core.hash_lab_page import HASH_LAB_HTML
 from core.md_table_page import MD_TABLE_HTML
 from core.seo_discovery import LLMS_TXT, ROBOTS_TXT, SITEMAP_XML, WELL_KNOWN_MCP
@@ -87,7 +88,8 @@ async def _security_headers_mw(request: Request, call_next: Any) -> Response:
     resp = await call_next(request)
     resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
-    resp.headers.setdefault("X-Frame-Options", "DENY")
+    if not request.url.path.startswith("/cat-pomodoro"):
+        resp.headers.setdefault("X-Frame-Options", "DENY")
     resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     return resp
@@ -286,6 +288,7 @@ Content-Type: application/json
       <a class="btn btn-secondary" href="/prompt-shield">PromptShield Redactor</a>
       <a class="btn btn-secondary" href="/robots-gen">AI robots.txt Generator</a>
       <a class="btn btn-secondary" href="/position-size">ATR Position Sizer</a>
+      <a class="btn btn-secondary" href="/cat-pomodoro">Koneko Cat Pomodoro</a>
       <a class="btn btn-secondary" href="/withdraw-sim">WithdrawSim Stress-Tester</a>
       <a class="btn btn-secondary" href="/backtest-audit">AI Backtest BS Detector</a>
       <a class="btn btn-secondary" href="/eu-ai-act-checker">EU AI Act &amp; EmpCo Checker</a>
@@ -683,6 +686,12 @@ async def robots_gen_page() -> str:
 @app.get("/position-size/", response_class=HTMLResponse, include_in_schema=False)
 async def position_size_page() -> str:
     return POSITION_SIZE_HTML
+
+
+@app.get("/cat-pomodoro", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/cat-pomodoro/", response_class=HTMLResponse, include_in_schema=False)
+async def cat_pomodoro_page() -> str:
+    return CAT_POMODORO_HTML
 
 
 @app.post("/v1/free/pricing-diff")

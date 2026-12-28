@@ -122,7 +122,7 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("/robots-gen", PUBLIC_PATHS)
         self.assertIn("/robots-gen", SITEMAP_XML)
         self.assertIn("/robots-gen", LLMS_TXT)
-        self.assertEqual(len(PUBLIC_PATHS), 35)
+        self.assertEqual(len(PUBLIC_PATHS), 36)
         self.assertIn("OAI-SearchBot", ROBOTS_GEN_HTML)
         self.assertIn("Google-Extended", ROBOTS_GEN_HTML)
 
@@ -134,6 +134,20 @@ class TestSeoDiscovery(unittest.TestCase):
         self.assertIn("/position-size", LLMS_TXT)
         self.assertIn("downloadPositionCard", POSITION_SIZE_HTML)
         self.assertIn("ckhuakb", POSITION_SIZE_HTML)
+
+    def test_cat_pomodoro_route_and_embed_header(self) -> None:
+        from core.cat_pomodoro_page import CAT_POMODORO_HTML
+
+        self.assertIn("/cat-pomodoro", PUBLIC_PATHS)
+        self.assertIn("/cat-pomodoro", SITEMAP_XML)
+        self.assertIn("/cat-pomodoro", LLMS_TXT)
+        self.assertIn("downloadFocusCard", CAT_POMODORO_HTML)
+        self.assertIn("mgpoxm", CAT_POMODORO_HTML)
+        self.assertNotIn("calico_0", CAT_POMODORO_HTML)
+        self.assertNotIn("siamese_0", CAT_POMODORO_HTML)
+        self.assertNotIn("yellow_white_0", CAT_POMODORO_HTML)
+        src = (Path(__file__).resolve().parent.parent / "api" / "index.py").read_text(encoding="utf-8")
+        self.assertIn('startswith("/cat-pomodoro")', src)
 
 
 if __name__ == "__main__":

@@ -32,6 +32,7 @@ PUBLIC_PATHS = [
     "/prompt-shield",
     "/robots-gen",
     "/position-size",
+    "/cat-pomodoro",
     "/withdraw-sim",
     "/backtest-audit",
     "/eu-ai-act-checker",
@@ -109,6 +110,7 @@ LLMS_TXT = f"""# F Labs — Free Developer, SEO, AI-Agent & EU Compliance Tools
 - [PromptShield PII & Secret Redactor]({BASE_URL}/prompt-shield): Zero-upload browser-local redactor for emails, phones, HKID/SSN, API keys, JWTs, cards & IPs.
 - [AI Crawler robots.txt Policy Generator]({BASE_URL}/robots-gen): Browser-local 2026 robots.txt policy builder for 11 AI search and training crawlers.
 - [Whole-Share Position Sizer & ATR Stop Calculator]({BASE_URL}/position-size): Small-account whole-share sizing, 2x/3x/5x ATR stop math, 2R/3R targets & PNG risk card.
+- [Koneko Focus Cat Pomodoro Widget]({BASE_URL}/cat-pomodoro): Free Japanese picture-book Charcoal Cat Pomodoro embeddable in Notion, Obsidian, and transparent OBS overlays.
 - [LedgerMint Local Pro Demo]({BASE_URL}/ledgermint?demo=1): Offline CSV reconciliation & tax-prep tool.
 - [WithdrawSim Stress-Tester]({BASE_URL}/withdraw-sim): Small-account withdrawal stress-tester & P4 research preview.
 - [AI Backtest BS Detector]({BASE_URL}/backtest-audit): Detect look-ahead bias, slippage collapse & drawdown ruin risk in trade return CSVs.
